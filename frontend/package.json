@@ -1,0 +1,27 @@
+{
+  "name": "irrigation_erp_frontend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "validate:env": "node scripts/validate-env.mjs",
+    "dev": "npm run validate:env && next dev --webpack",
+    "build": "npm run validate:env && next build",
+    "start": "next start",
+    "lint": "eslint",
+    "screenshot": "node scripts/capture-screenshots.mjs"
+  },
+  "dependencies": {
+    "next": "16.2.1",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.2.1",
+    "playwright-core": "^1.58.2",
+    "typescript": "^5"
+  }
+}

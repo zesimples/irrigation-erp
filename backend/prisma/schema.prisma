@@ -1,0 +1,1457 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CustomerStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum QuotationStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  CONVERTED
+}
+
+enum SalesOrderStatus {
+  DRAFT
+  CONFIRMED
+  RESERVED
+  PARTIALLY_FULFILLED
+  FULFILLED
+  CANCELLED
+}
+
+enum ProductCategory {
+  COMPONENT
+  KIT
+  EQUIPMENT
+  SERVICE
+}
+
+enum SerialStatus {
+  IN_STOCK
+  RESERVED
+  INSTALLED
+  RETURNED
+  SCRAPPED
+}
+
+enum ReservationStatus {
+  ACTIVE
+  RELEASED
+  CONSUMED
+}
+
+enum MovementType {
+  INBOUND
+  OUTBOUND
+  RESERVE
+  RELEASE
+  INSTALLATION
+  ADJUSTMENT
+  TRANSFER
+  RETURN
+}
+
+enum StockLocationType {
+  WAREHOUSE
+  TECHNICIAN_VAN
+  FIELD
+}
+
+enum SerialLocationEventType {
+  RECEIPT
+  TRANSFER
+  RESERVATION
+  RELEASE
+  INSTALLATION
+  RETURN
+  ADJUSTMENT
+}
+
+enum StockAlertStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+enum IdempotencyStatus {
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+}
+
+enum AssetStatus {
+  ACTIVE
+  INACTIVE
+  RETIRED
+}
+
+enum AssetEventType {
+  INSTALLED
+  MAINTENANCE
+  REPAIR
+  MOVE
+  INSPECTION
+}
+
+enum WorkOrderType {
+  INSTALLATION
+  MAINTENANCE
+  REPAIR
+}
+
+enum WorkOrderStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum WorkOrderPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum TaskStatus {
+  PENDING
+  DONE
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CANCELLED
+}
+
+enum TwoFactorMethod {
+  TOTP
+  EMAIL_OTP
+}
+
+enum ActivityType {
+  TODO
+  CALL
+  EMAIL
+  FOLLOW_UP
+  ON_SITE
+  REVIEW
+}
+
+enum ActivityStatus {
+  OPEN
+  DONE
+  CANCELLED
+}
+
+enum DomainFilterScope {
+  USER
+  GLOBAL
+}
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum UpgradeRunStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  SKIPPED
+}
+
+enum TelemetryDeviceType {
+  STATION
+  PROBE
+}
+
+enum DeviceHealthStatus {
+  HEALTHY
+  WARNING
+  CRITICAL
+  STALE
+  OFFLINE
+}
+
+enum TelemetryAlertEventType {
+  NO_DATA_TIMEOUT
+  BATTERY_LOW
+  SIGNAL_LOW
+  SENSOR_OUT_OF_RANGE
+  SENSOR_DRIFT
+}
+
+enum TelemetryAlertSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum TelemetryAlertStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+enum ServiceContractStatus {
+  ACTIVE
+  PAUSED
+  EXPIRED
+  CANCELLED
+}
+
+enum EquipmentSyncJobKind {
+  DEVICES
+  TELEMETRY
+  METADATA
+  FULL
+}
+
+enum EquipmentSyncRunStatus {
+  RUNNING
+  RETRYING
+  SUCCEEDED
+  FAILED
+  PARTIAL
+}
+
+enum EquipmentSyncTriggerType {
+  SCHEDULED
+  ON_DEMAND
+}
+
+model User {
+  id                    String                      @id @default(uuid())
+  email                 String                      @unique
+  fullName              String
+  passwordHash          String
+  tokenVersion          Int                         @default(0)
+  active                Boolean                     @default(true)
+  failedLoginAttempts   Int                         @default(0)
+  lastFailedLoginAt     DateTime?
+  lockedUntil           DateTime?
+  passwordChangedAt     DateTime                    @default(now())
+  passwordResetRequired Boolean                     @default(false)
+  twoFactorEnabled      Boolean                     @default(false)
+  twoFactorMethod       TwoFactorMethod?
+  createdAt             DateTime                    @default(now())
+  updatedAt             DateTime                    @updatedAt
+  roles                 UserRole[]
+  technician            TechnicianProfile?
+  auditLogs             AuditLog[]                  @relation("AuditActor")
+  createdCustomers      Customer[]                  @relation("CustomerCreatedBy")
+  createdQuotes         Quotation[]                 @relation("QuoteCreatedBy")
+  approvedQuotes        Quotation[]                 @relation("QuoteApprovedBy")
+  createdOrders         SalesOrder[]                @relation("OrderCreatedBy")
+  createdReservations   StockReservation[]          @relation("ReservationCreatedBy")
+  assignedWorkOrders    WorkOrder[]                 @relation("WorkOrderAssignedTechnician")
+  completedWorkOrders   WorkOrder[]                 @relation("WorkOrderCompletedBy")
+  purchaseOrders        PurchaseOrder[]             @relation("PurchaseOrderCreatedBy")
+  goodsReceipts         GoodsReceipt[]              @relation("GoodsReceiptReceivedBy")
+  refreshTokens         RefreshToken[]
+  revokedAccessTokens   AccessTokenRevocation[]
+  twoFactorChallenges   AuthTwoFactorChallenge[]
+  twoFactorSecret       UserTwoFactorSecret?
+  twoFactorBackupCodes  UserTwoFactorBackupCode[]
+  passwordResetTokens   PasswordResetToken[]
+  stockLocations        StockLocation[]             @relation("TechnicianStockLocations")
+  createdTransfers      InventoryTransfer[]         @relation("InventoryTransferCreatedBy")
+  movedSerialHistories  SerialLocationHistory[]     @relation("SerialHistoryMovedBy")
+  acknowledgedAlerts    StockAlert[]                @relation("StockAlertAcknowledgedBy")
+  idempotencyKeys       IdempotencyKey[]            @relation("IdempotencyCreatedBy")
+  createdActivities     Activity[]                  @relation("ActivityCreatedBy")
+  ownedActivities       Activity[]                  @relation("ActivityOwner")
+  completedActivities   Activity[]                  @relation("ActivityCompletedBy")
+  chatterEntries        ChatterEntry[]              @relation("ChatterAuthor")
+  domainFilters         DomainFilter[]              @relation("DomainFilterOwner")
+  transitionEvents      StateTransitionEvent[]      @relation("StateTransitionActor")
+  jobs                  Job[]                       @relation("JobCreatedBy")
+  upgradeRuns           UpgradeRun[]                @relation("UpgradeRunActor")
+  calibrationEvents     InstalledAssetCalibration[] @relation("AssetCalibrationPerformedBy")
+  requestedSyncRuns     EquipmentSyncRun[]          @relation("EquipmentSyncRunRequestedBy")
+  resolvedQuarantines   EquipmentDataQuarantine[]   @relation("EquipmentDataQuarantineResolvedBy")
+}
+
+model Role {
+  id          String           @id @default(uuid())
+  code        String           @unique
+  name        String
+  description String?
+  users       UserRole[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id          String           @id @default(uuid())
+  code        String           @unique
+  description String
+  roles       RolePermission[]
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model RefreshToken {
+  id                  String    @id @default(uuid())
+  userId              String
+  tokenHash           String    @unique
+  sessionId           String
+  expiresAt           DateTime
+  revokedAt           DateTime?
+  replacedByTokenHash String?
+  createdAt           DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, sessionId])
+  @@index([expiresAt])
+}
+
+model AccessTokenRevocation {
+  id        String   @id @default(uuid())
+  userId    String
+  jti       String   @unique
+  expiresAt DateTime
+  revokedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model AuthTwoFactorChallenge {
+  id         String          @id @default(uuid())
+  userId     String
+  method     TwoFactorMethod
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime        @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model UserTwoFactorSecret {
+  id              String    @id @default(uuid())
+  userId          String    @unique
+  encryptedSecret String
+  secretIv        String
+  secretAuthTag   String
+  confirmedAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([confirmedAt])
+}
+
+model UserTwoFactorBackupCode {
+  id         String    @id @default(uuid())
+  userId     String
+  codeHash   String
+  codeHint   String
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, codeHash])
+  @@index([userId, consumedAt])
+}
+
+model PasswordResetToken {
+  id              String    @id @default(uuid())
+  userId          String
+  tokenHash       String    @unique
+  expiresAt       DateTime
+  usedAt          DateTime?
+  requestedFromIp String?
+  createdAt       DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model DocumentSequence {
+  id        String   @id @default(uuid())
+  scope     String
+  period    String
+  lastValue Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([scope, period])
+}
+
+model IdempotencyKey {
+  id           String            @id @default(uuid())
+  scope        String
+  key          String
+  requestHash  String
+  status       IdempotencyStatus @default(IN_PROGRESS)
+  responseData Json?
+  errorMessage String?
+  createdById  String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  completedAt  DateTime?
+
+  createdBy User? @relation("IdempotencyCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([scope, key])
+  @@index([status, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  action     String
+  entityName String
+  entityId   String
+  beforeData Json?
+  afterData  Json?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityName, entityId])
+  @@index([createdAt])
+}
+
+model Customer {
+  id             String         @id @default(uuid())
+  code           String         @unique
+  legalName      String
+  vatNumber      String?
+  email          String?
+  phone          String?
+  status         CustomerStatus @default(ACTIVE)
+  billingAddress Json?
+  notes          String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  createdById    String
+
+  createdBy           User                 @relation("CustomerCreatedBy", fields: [createdById], references: [id])
+  contacts            CustomerContact[]
+  sites               CustomerSite[]
+  quotations          Quotation[]
+  salesOrders         SalesOrder[]
+  workOrders          WorkOrder[]
+  installedAssets     InstalledAsset[]
+  telemetryDevices    TelemetryDevice[]
+  telemetryAlertRules TelemetryAlertRule[]
+  serviceContracts    ServiceContract[]
+}
+
+model CustomerContact {
+  id         String   @id @default(uuid())
+  customerId String
+  fullName   String
+  email      String?
+  phone      String?
+  jobTitle   String?
+  isPrimary  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+}
+
+model CustomerSite {
+  id             String   @id @default(uuid())
+  customerId     String
+  siteCode       String
+  siteName       String
+  address        Json?
+  latitude       Decimal? @db.Decimal(10, 7)
+  longitude      Decimal? @db.Decimal(10, 7)
+  irrigationType String?
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  customer            Customer             @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  quotations          Quotation[]
+  salesOrders         SalesOrder[]
+  workOrders          WorkOrder[]
+  installedAssets     InstalledAsset[]
+  telemetryDevices    TelemetryDevice[]
+  telemetryAlertRules TelemetryAlertRule[]
+  serviceContracts    ServiceContract[]
+
+  @@unique([customerId, siteCode])
+}
+
+model Product {
+  id             String          @id @default(uuid())
+  sku            String          @unique
+  name           String
+  description    String?
+  category       ProductCategory
+  unitOfMeasure  String
+  requiresSerial Boolean         @default(false)
+  reorderPoint   Int             @default(0)
+  active         Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+
+  quotationItems     QuotationItem[]
+  salesOrderItems    SalesOrderItem[]
+  balances           InventoryBalance[]
+  serialUnits        SerialUnit[]
+  reservationLines   StockReservationLine[]
+  stockMovements     StockMovement[]
+  installedAssets    InstalledAsset[]
+  purchaseOrderItems PurchaseOrderItem[]
+  goodsReceiptLines  GoodsReceiptLine[]
+  transferLines      InventoryTransferLine[]
+  reorderRules       StockReorderRule[]
+  stockAlerts        StockAlert[]
+  quoteBundleItems   QuoteBundleTemplateItem[]
+}
+
+model Warehouse {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  name      String
+  location  String?
+  createdAt DateTime @default(now())
+
+  balances        InventoryBalance[]
+  serialUnits     SerialUnit[]
+  reservations    StockReservation[]
+  stockMovements  StockMovement[]
+  purchaseOrders  PurchaseOrder[]
+  defaultLocation StockLocation?
+}
+
+model InventoryBalance {
+  id               String   @id @default(uuid())
+  productId        String
+  warehouseId      String?
+  locationId       String
+  quantityOnHand   Int      @default(0)
+  quantityReserved Int      @default(0)
+  updatedAt        DateTime @updatedAt
+
+  product   Product       @relation(fields: [productId], references: [id])
+  warehouse Warehouse?    @relation(fields: [warehouseId], references: [id])
+  location  StockLocation @relation(fields: [locationId], references: [id])
+
+  @@unique([productId, warehouseId])
+  @@unique([productId, locationId])
+  @@index([locationId])
+}
+
+model SerialUnit {
+  id                String       @id @default(uuid())
+  serialNumber      String       @unique
+  productId         String
+  warehouseId       String?
+  currentLocationId String?
+  status            SerialStatus @default(IN_STOCK)
+  salesOrderItemId  String?
+  createdAt         DateTime     @default(now())
+
+  product          Product                 @relation(fields: [productId], references: [id])
+  warehouse        Warehouse?              @relation(fields: [warehouseId], references: [id])
+  currentLocation  StockLocation?          @relation("SerialCurrentLocation", fields: [currentLocationId], references: [id], onDelete: SetNull)
+  salesOrderItem   SalesOrderItem?         @relation(fields: [salesOrderItemId], references: [id], onDelete: SetNull)
+  installedAsset   InstalledAsset?
+  reservationLines StockReservationLine[]
+  stockMovements   StockMovement[]
+  locationHistory  SerialLocationHistory[]
+  transferLines    InventoryTransferLine[]
+
+  @@index([currentLocationId])
+}
+
+model Quotation {
+  id              String          @id @default(uuid())
+  quotationNumber String          @unique
+  customerId      String
+  siteId          String?
+  status          QuotationStatus @default(DRAFT)
+  currency        String          @default("EUR")
+  validUntil      DateTime?
+  totalNet        Decimal         @db.Decimal(14, 2)
+  totalTax        Decimal         @db.Decimal(14, 2)
+  totalGross      Decimal         @db.Decimal(14, 2)
+  createdById     String
+  approvedById    String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  customer   Customer        @relation(fields: [customerId], references: [id])
+  site       CustomerSite?   @relation(fields: [siteId], references: [id])
+  createdBy  User            @relation("QuoteCreatedBy", fields: [createdById], references: [id])
+  approvedBy User?           @relation("QuoteApprovedBy", fields: [approvedById], references: [id])
+  items      QuotationItem[]
+  salesOrder SalesOrder?
+}
+
+model QuotationItem {
+  id                  String  @id @default(uuid())
+  quotationId         String
+  productId           String
+  descriptionSnapshot String
+  quantity            Int
+  unitPrice           Decimal @db.Decimal(14, 2)
+  taxRate             Decimal @db.Decimal(5, 2)
+  discountPct         Decimal @db.Decimal(5, 2)
+  lineTotal           Decimal @db.Decimal(14, 2)
+
+  quotation Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  product   Product   @relation(fields: [productId], references: [id])
+
+  @@index([quotationId])
+}
+
+model SalesOrder {
+  id          String           @id @default(uuid())
+  orderNumber String           @unique
+  quotationId String?          @unique
+  customerId  String
+  siteId      String?
+  status      SalesOrderStatus @default(DRAFT)
+  currency    String           @default("EUR")
+  totalNet    Decimal          @db.Decimal(14, 2)
+  totalTax    Decimal          @db.Decimal(14, 2)
+  totalGross  Decimal          @db.Decimal(14, 2)
+  createdById String
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  quotation    Quotation?         @relation(fields: [quotationId], references: [id])
+  customer     Customer           @relation(fields: [customerId], references: [id])
+  site         CustomerSite?      @relation(fields: [siteId], references: [id])
+  createdBy    User               @relation("OrderCreatedBy", fields: [createdById], references: [id])
+  items        SalesOrderItem[]
+  reservations StockReservation[]
+  workOrders   WorkOrder[]
+}
+
+model SalesOrderItem {
+  id                String  @id @default(uuid())
+  salesOrderId      String
+  productId         String
+  quantityOrdered   Int
+  quantityReserved  Int     @default(0)
+  quantityInstalled Int     @default(0)
+  unitPrice         Decimal @db.Decimal(14, 2)
+  taxRate           Decimal @db.Decimal(5, 2)
+  lineTotal         Decimal @db.Decimal(14, 2)
+
+  salesOrder       SalesOrder             @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+  product          Product                @relation(fields: [productId], references: [id])
+  serialUnits      SerialUnit[]
+  reservationLines StockReservationLine[]
+  installedAssets  InstalledAsset[]
+
+  @@index([salesOrderId])
+}
+
+model StockReservation {
+  id               String            @id @default(uuid())
+  salesOrderId     String
+  warehouseId      String?
+  sourceLocationId String
+  status           ReservationStatus @default(ACTIVE)
+  createdById      String
+  createdAt        DateTime          @default(now())
+  releasedAt       DateTime?
+
+  salesOrder     SalesOrder             @relation(fields: [salesOrderId], references: [id])
+  warehouse      Warehouse?             @relation(fields: [warehouseId], references: [id])
+  sourceLocation StockLocation          @relation("ReservationSourceLocation", fields: [sourceLocationId], references: [id])
+  createdBy      User                   @relation("ReservationCreatedBy", fields: [createdById], references: [id])
+  lines          StockReservationLine[]
+
+  @@index([sourceLocationId])
+}
+
+model StockReservationLine {
+  id               String  @id @default(uuid())
+  reservationId    String
+  salesOrderItemId String
+  productId        String
+  quantity         Int
+  serialUnitId     String?
+
+  reservation    StockReservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  salesOrderItem SalesOrderItem   @relation(fields: [salesOrderItemId], references: [id])
+  product        Product          @relation(fields: [productId], references: [id])
+  serialUnit     SerialUnit?      @relation(fields: [serialUnitId], references: [id])
+
+  @@index([reservationId])
+}
+
+model StockMovement {
+  id             String       @id @default(uuid())
+  productId      String
+  warehouseId    String?
+  fromLocationId String?
+  toLocationId   String?
+  movementType   MovementType
+  quantity       Int
+  referenceType  String
+  referenceId    String
+  serialUnitId   String?
+  movedAt        DateTime     @default(now())
+
+  product      Product        @relation(fields: [productId], references: [id])
+  warehouse    Warehouse?     @relation(fields: [warehouseId], references: [id])
+  fromLocation StockLocation? @relation("FromMovementLocation", fields: [fromLocationId], references: [id], onDelete: SetNull)
+  toLocation   StockLocation? @relation("ToMovementLocation", fields: [toLocationId], references: [id], onDelete: SetNull)
+  serialUnit   SerialUnit?    @relation(fields: [serialUnitId], references: [id])
+
+  @@index([referenceType, referenceId])
+  @@index([fromLocationId])
+  @@index([toLocationId])
+}
+
+model StockLocation {
+  id               String            @id @default(uuid())
+  code             String            @unique
+  name             String
+  type             StockLocationType
+  warehouseId      String?           @unique
+  technicianUserId String?
+  active           Boolean           @default(true)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  warehouse          Warehouse?              @relation(fields: [warehouseId], references: [id])
+  technician         User?                   @relation("TechnicianStockLocations", fields: [technicianUserId], references: [id], onDelete: SetNull)
+  balances           InventoryBalance[]
+  serialUnits        SerialUnit[]            @relation("SerialCurrentLocation")
+  sourceReservations StockReservation[]      @relation("ReservationSourceLocation")
+  fromMovements      StockMovement[]         @relation("FromMovementLocation")
+  toMovements        StockMovement[]         @relation("ToMovementLocation")
+  fromSerialHistory  SerialLocationHistory[] @relation("SerialHistoryFrom")
+  toSerialHistory    SerialLocationHistory[] @relation("SerialHistoryTo")
+  transferFrom       InventoryTransfer[]     @relation("TransferFromLocation")
+  transferTo         InventoryTransfer[]     @relation("TransferToLocation")
+  reorderRules       StockReorderRule[]
+  stockAlerts        StockAlert[]
+}
+
+model StockReorderRule {
+  id         String   @id @default(uuid())
+  productId  String
+  locationId String
+  threshold  Int
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  product  Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  location StockLocation @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, locationId])
+}
+
+model StockAlert {
+  id                String           @id @default(uuid())
+  productId         String
+  locationId        String
+  threshold         Int
+  availableQuantity Int
+  status            StockAlertStatus @default(OPEN)
+  message           String?
+  acknowledgedById  String?
+  acknowledgedAt    DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  product        Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  location       StockLocation @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  acknowledgedBy User?         @relation("StockAlertAcknowledgedBy", fields: [acknowledgedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([productId, locationId])
+}
+
+model InventoryTransfer {
+  id             String   @id @default(uuid())
+  transferNumber String   @unique
+  fromLocationId String
+  toLocationId   String
+  notes          String?
+  createdById    String
+  createdAt      DateTime @default(now())
+
+  fromLocation StockLocation           @relation("TransferFromLocation", fields: [fromLocationId], references: [id])
+  toLocation   StockLocation           @relation("TransferToLocation", fields: [toLocationId], references: [id])
+  createdBy    User                    @relation("InventoryTransferCreatedBy", fields: [createdById], references: [id])
+  lines        InventoryTransferLine[]
+}
+
+model InventoryTransferLine {
+  id           String  @id @default(uuid())
+  transferId   String
+  productId    String
+  quantity     Int
+  serialUnitId String?
+
+  transfer   InventoryTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+  product    Product           @relation(fields: [productId], references: [id])
+  serialUnit SerialUnit?       @relation(fields: [serialUnitId], references: [id], onDelete: SetNull)
+
+  @@index([transferId])
+}
+
+model SerialLocationHistory {
+  id             String                  @id @default(uuid())
+  serialUnitId   String
+  fromLocationId String?
+  toLocationId   String?
+  eventType      SerialLocationEventType
+  referenceType  String
+  referenceId    String
+  movedById      String?
+  notes          String?
+  movedAt        DateTime                @default(now())
+
+  serialUnit   SerialUnit     @relation(fields: [serialUnitId], references: [id], onDelete: Cascade)
+  fromLocation StockLocation? @relation("SerialHistoryFrom", fields: [fromLocationId], references: [id], onDelete: SetNull)
+  toLocation   StockLocation? @relation("SerialHistoryTo", fields: [toLocationId], references: [id], onDelete: SetNull)
+  movedBy      User?          @relation("SerialHistoryMovedBy", fields: [movedById], references: [id], onDelete: SetNull)
+
+  @@index([serialUnitId, movedAt])
+  @@index([referenceType, referenceId])
+}
+
+model TechnicianProfile {
+  id             String  @id @default(uuid())
+  userId         String  @unique
+  skillLevel     String
+  certifications String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model WorkOrder {
+  id                   String            @id @default(uuid())
+  workOrderNumber      String            @unique
+  type                 WorkOrderType
+  customerId           String
+  siteId               String?
+  salesOrderId         String?
+  installedAssetId     String?
+  serviceContractId    String?
+  status               WorkOrderStatus   @default(OPEN)
+  priority             WorkOrderPriority @default(MEDIUM)
+  description          String
+  scheduledStart       DateTime?
+  scheduledEnd         DateTime?
+  assignedTechnicianId String?
+  completedById        String?
+  completionNotes      String?
+  completedAt          DateTime?
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+
+  customer                 Customer               @relation(fields: [customerId], references: [id])
+  site                     CustomerSite?          @relation(fields: [siteId], references: [id])
+  salesOrder               SalesOrder?            @relation(fields: [salesOrderId], references: [id])
+  installedAsset           InstalledAsset?        @relation(fields: [installedAssetId], references: [id])
+  serviceContract          ServiceContract?       @relation(fields: [serviceContractId], references: [id], onDelete: SetNull)
+  assignedTechnician       User?                  @relation("WorkOrderAssignedTechnician", fields: [assignedTechnicianId], references: [id])
+  completedBy              User?                  @relation("WorkOrderCompletedBy", fields: [completedById], references: [id])
+  tasks                    WorkOrderTask[]
+  assetHistoryEvents       AssetHistoryEvent[]
+  installationAssets       InstalledAsset[]       @relation("InstallationWorkOrder")
+  closeReport              WorkOrderCloseReport?
+  triggeredTelemetryAlerts TelemetryAlertEvent[]  @relation("TelemetryAlertTriggeredWorkOrder")
+  contractVisits           ServiceContractVisit[]
+
+  @@index([serviceContractId])
+}
+
+model WorkOrderTask {
+  id          String     @id @default(uuid())
+  workOrderId String
+  description String
+  status      TaskStatus @default(PENDING)
+  doneAt      DateTime?
+
+  workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+}
+
+model InstalledAsset {
+  id                      String      @id @default(uuid())
+  assetTag                String      @unique
+  customerId              String
+  siteId                  String?
+  productId               String
+  serialUnitId            String?     @unique
+  salesOrderItemId        String?
+  installationWorkOrderId String?
+  installedAt             DateTime
+  warrantyUntil           DateTime?
+  firmwareVersion         String?
+  installationDepthCm     Decimal?    @db.Decimal(8, 2)
+  irrigationZone          String?
+  cropContext             String?
+  soilContext             String?
+  lastCalibrationAt       DateTime?
+  calibrationIntervalDays Int?
+  status                  AssetStatus @default(ACTIVE)
+  createdAt               DateTime    @default(now())
+
+  customer              Customer                    @relation(fields: [customerId], references: [id])
+  site                  CustomerSite?               @relation(fields: [siteId], references: [id])
+  product               Product                     @relation(fields: [productId], references: [id])
+  serialUnit            SerialUnit?                 @relation(fields: [serialUnitId], references: [id], onDelete: SetNull)
+  salesOrderItem        SalesOrderItem?             @relation(fields: [salesOrderItemId], references: [id])
+  installationWorkOrder WorkOrder?                  @relation("InstallationWorkOrder", fields: [installationWorkOrderId], references: [id])
+  historyEvents         AssetHistoryEvent[]
+  maintenanceWorkOrders WorkOrder[]
+  telemetryDevice       TelemetryDevice?
+  calibrationHistory    InstalledAssetCalibration[]
+}
+
+model AssetHistoryEvent {
+  id               String         @id @default(uuid())
+  installedAssetId String
+  workOrderId      String?
+  eventType        AssetEventType
+  notes            String?
+  performedById    String?
+  createdAt        DateTime       @default(now())
+
+  installedAsset InstalledAsset @relation(fields: [installedAssetId], references: [id], onDelete: Cascade)
+  workOrder      WorkOrder?     @relation(fields: [workOrderId], references: [id], onDelete: SetNull)
+
+  @@index([installedAssetId, createdAt])
+}
+
+model InstalledAssetCalibration {
+  id               String   @id @default(uuid())
+  installedAssetId String
+  calibratedAt     DateTime
+  calibrationType  String?
+  notes            String?
+  referenceReading Json?
+  performedById    String?
+  createdAt        DateTime @default(now())
+
+  installedAsset InstalledAsset @relation(fields: [installedAssetId], references: [id], onDelete: Cascade)
+  performedBy    User?          @relation("AssetCalibrationPerformedBy", fields: [performedById], references: [id], onDelete: SetNull)
+
+  @@index([installedAssetId, calibratedAt])
+}
+
+model WorkOrderCloseReport {
+  id              String    @id @default(uuid())
+  workOrderId     String    @unique
+  summaryNotes    String?
+  checklist       Json?
+  photos          Json?
+  signature       Json?
+  partsUsed       Json?
+  offlineQueuedAt DateTime?
+  submittedFrom   String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+}
+
+model ServiceContract {
+  id             String                @id @default(uuid())
+  contractNumber String                @unique
+  customerId     String
+  siteId         String?
+  status         ServiceContractStatus @default(ACTIVE)
+  startDate      DateTime
+  endDate        DateTime?
+  includedVisits Int                   @default(0)
+  consumedVisits Int                   @default(0)
+  terms          Json?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  customer   Customer               @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  site       CustomerSite?          @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  workOrders WorkOrder[]
+  visits     ServiceContractVisit[]
+
+  @@index([customerId, siteId, status])
+  @@index([startDate, endDate])
+}
+
+model ServiceContractVisit {
+  id          String   @id @default(uuid())
+  contractId  String
+  workOrderId String   @unique
+  consumedAt  DateTime @default(now())
+  notes       String?
+
+  contract  ServiceContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  workOrder WorkOrder       @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+
+  @@index([contractId, consumedAt])
+}
+
+model TelemetryDevice {
+  id               String              @id @default(uuid())
+  providerKey      String
+  externalId       String
+  deviceType       TelemetryDeviceType
+  name             String?
+  equipmentType    String?
+  model            String?
+  customerId       String?
+  siteId           String?
+  installedAssetId String?             @unique
+  parentDeviceId   String?
+  metadata         Json?
+  lastSeenAt       DateTime?
+  lastBatteryPct   Int?
+  lastSignalPct    Int?
+  stale            Boolean             @default(false)
+  healthStatus     DeviceHealthStatus  @default(OFFLINE)
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  customer       Customer?             @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  site           CustomerSite?         @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  installedAsset InstalledAsset?       @relation(fields: [installedAssetId], references: [id], onDelete: SetNull)
+  parent         TelemetryDevice?      @relation("TelemetryDeviceHierarchy", fields: [parentDeviceId], references: [id], onDelete: SetNull)
+  children       TelemetryDevice[]     @relation("TelemetryDeviceHierarchy")
+  samples        TelemetrySample[]
+  alertEvents    TelemetryAlertEvent[]
+
+  @@unique([providerKey, externalId])
+  @@index([healthStatus, stale])
+  @@index([lastSeenAt])
+  @@index([equipmentType])
+}
+
+model TelemetrySample {
+  id              String   @id @default(uuid())
+  deviceId        String
+  observedAt      DateTime
+  batteryPct      Int?
+  signalPct       Int?
+  metrics         Json
+  rawPayload      Json?
+  sampleKey       String?  @unique
+  sourceDedupeKey String?
+  sourceRunId     String?
+  createdAt       DateTime @default(now())
+
+  device    TelemetryDevice   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  sourceRun EquipmentSyncRun? @relation("TelemetrySampleSourceRun", fields: [sourceRunId], references: [id], onDelete: SetNull)
+
+  @@index([deviceId, observedAt])
+  @@index([observedAt])
+  @@index([sourceRunId])
+}
+
+model TelemetryRetentionPolicy {
+  id                      String   @id @default(uuid())
+  providerKey             String   @unique
+  enabled                 Boolean  @default(true)
+  rawRetentionDays        Int      @default(30)
+  normalizedRetentionDays Int      @default(365)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+}
+
+model TelemetryAlertRule {
+  id                   String             @id @default(uuid())
+  code                 String             @unique
+  name                 String
+  enabled              Boolean            @default(true)
+  equipmentType        String?
+  customerId           String?
+  siteId               String?
+  noDataTimeoutMinutes Int?
+  batteryLowThreshold  Int?
+  signalLowThreshold   Int?
+  sensorMetricKey      String?
+  sensorMinValue       Decimal?           @db.Decimal(14, 4)
+  sensorMaxValue       Decimal?           @db.Decimal(14, 4)
+  sensorDriftThreshold Decimal?           @db.Decimal(14, 4)
+  priorityOverride     WorkOrderPriority?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  customer Customer?             @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  site     CustomerSite?         @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  events   TelemetryAlertEvent[]
+
+  @@index([enabled, equipmentType])
+  @@index([customerId, siteId])
+}
+
+model TelemetryAlertEvent {
+  id                   String                  @id @default(uuid())
+  deviceId             String
+  ruleId               String?
+  eventType            TelemetryAlertEventType
+  severity             TelemetryAlertSeverity
+  status               TelemetryAlertStatus    @default(OPEN)
+  message              String
+  metricKey            String?
+  metricValue          Decimal?                @db.Decimal(14, 4)
+  previousMetricValue  Decimal?                @db.Decimal(14, 4)
+  context              Json?
+  triggeredAt          DateTime                @default(now())
+  resolvedAt           DateTime?
+  triggeredWorkOrderId String?
+
+  device             TelemetryDevice     @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  rule               TelemetryAlertRule? @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  triggeredWorkOrder WorkOrder?          @relation("TelemetryAlertTriggeredWorkOrder", fields: [triggeredWorkOrderId], references: [id], onDelete: SetNull)
+
+  @@index([deviceId, status, triggeredAt])
+  @@index([eventType, severity, status])
+}
+
+model EquipmentSyncRun {
+  id             String                   @id @default(uuid())
+  providerKey    String
+  jobKind        EquipmentSyncJobKind
+  triggerType    EquipmentSyncTriggerType
+  status         EquipmentSyncRunStatus   @default(RUNNING)
+  requestedById  String?
+  attempt        Int                      @default(1)
+  maxAttempts    Int                      @default(3)
+  retryBackoffMs Int                      @default(30000)
+  startedAt      DateTime                 @default(now())
+  finishedAt     DateTime?
+  nextRetryAt    DateTime?
+  stats          Json?
+  errorTrace     Json?
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+
+  requestedBy        User?                      @relation("EquipmentSyncRunRequestedBy", fields: [requestedById], references: [id], onDelete: SetNull)
+  quarantinedRecords EquipmentDataQuarantine[]
+  samples            TelemetrySample[]          @relation("TelemetrySampleSourceRun")
+
+  @@index([providerKey, status, startedAt])
+  @@index([jobKind, triggerType, createdAt])
+}
+
+model EquipmentSyncCheckpoint {
+  id           String   @id @default(uuid())
+  providerKey  String
+  streamKind   String
+  cursor       String?
+  lastSyncedAt DateTime?
+  updatedAt    DateTime @updatedAt
+
+  @@unique([providerKey, streamKind])
+  @@index([providerKey, updatedAt])
+}
+
+model EquipmentDataQuarantine {
+  id              String   @id @default(uuid())
+  runId           String?
+  providerKey     String
+  streamKind      String
+  dedupeKey       String?
+  reasonCode      String
+  reasonMessage   String
+  rawPayload      Json
+  observedAt      DateTime?
+  createdAt       DateTime @default(now())
+  resolvedAt      DateTime?
+  resolutionNotes String?
+  resolvedById    String?
+
+  run        EquipmentSyncRun? @relation(fields: [runId], references: [id], onDelete: SetNull)
+  resolvedBy User?             @relation("EquipmentDataQuarantineResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([providerKey, streamKind, createdAt])
+  @@index([reasonCode, resolvedAt])
+  @@index([runId])
+}
+
+model QuoteBundleTemplate {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  description String?
+  currency    String   @default("EUR")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  items QuoteBundleTemplateItem[]
+}
+
+model QuoteBundleTemplateItem {
+  id          String  @id @default(uuid())
+  bundleId    String
+  productId   String
+  quantity    Int
+  unitPrice   Decimal @db.Decimal(14, 2)
+  taxRate     Decimal @db.Decimal(5, 2)
+  discountPct Decimal @default(0) @db.Decimal(5, 2)
+
+  bundle  QuoteBundleTemplate @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  product Product             @relation(fields: [productId], references: [id])
+
+  @@index([bundleId])
+  @@index([productId])
+}
+
+model IrrigationKpiMaterializedSnapshot {
+  id                      String   @id @default(uuid())
+  snapshotKey             String   @unique
+  activeDevicesHealthy    Int      @default(0)
+  activeDevicesWarning    Int      @default(0)
+  activeDevicesCritical   Int      @default(0)
+  staleDevices            Int      @default(0)
+  avgDataFreshnessMinutes Int      @default(0)
+  mttrByEquipmentType     Json?
+  repeatFailuresByModel   Json?
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+  refreshedByJobId        String?
+}
+
+model Supplier {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  name      String
+  email     String?
+  phone     String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  purchaseOrders PurchaseOrder[]
+}
+
+model PurchaseOrder {
+  id           String              @id @default(uuid())
+  poNumber     String              @unique
+  supplierId   String
+  warehouseId  String
+  status       PurchaseOrderStatus @default(DRAFT)
+  expectedDate DateTime?
+  createdById  String
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  supplier  Supplier            @relation(fields: [supplierId], references: [id])
+  warehouse Warehouse           @relation(fields: [warehouseId], references: [id])
+  createdBy User                @relation("PurchaseOrderCreatedBy", fields: [createdById], references: [id])
+  items     PurchaseOrderItem[]
+  receipts  GoodsReceipt[]
+}
+
+model PurchaseOrderItem {
+  id               String  @id @default(uuid())
+  purchaseOrderId  String
+  productId        String
+  quantityOrdered  Int
+  quantityReceived Int     @default(0)
+  unitCost         Decimal @db.Decimal(14, 2)
+
+  purchaseOrder PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  product       Product            @relation(fields: [productId], references: [id])
+  receiptLines  GoodsReceiptLine[]
+}
+
+model GoodsReceipt {
+  id              String   @id @default(uuid())
+  grnNumber       String   @unique
+  purchaseOrderId String
+  receivedById    String
+  receivedAt      DateTime @default(now())
+
+  purchaseOrder PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id])
+  receivedBy    User               @relation("GoodsReceiptReceivedBy", fields: [receivedById], references: [id])
+  lines         GoodsReceiptLine[]
+}
+
+model GoodsReceiptLine {
+  id                  String  @id @default(uuid())
+  goodsReceiptId      String
+  purchaseOrderItemId String
+  productId           String
+  quantity            Int
+  serialNumber        String?
+
+  goodsReceipt      GoodsReceipt      @relation(fields: [goodsReceiptId], references: [id], onDelete: Cascade)
+  purchaseOrderItem PurchaseOrderItem @relation(fields: [purchaseOrderItemId], references: [id])
+  product           Product           @relation(fields: [productId], references: [id])
+}
+
+model StateTransitionEvent {
+  id            String   @id @default(uuid())
+  entityType    String
+  entityId      String
+  fromState     String
+  toState       String
+  triggerAction String
+  metadata      Json?
+  triggeredById String?
+  createdAt     DateTime @default(now())
+
+  triggeredBy User? @relation("StateTransitionActor", fields: [triggeredById], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([triggerAction, createdAt])
+}
+
+model Activity {
+  id                 String         @id @default(uuid())
+  entityType         String
+  entityId           String
+  summary            String
+  details            String?
+  activityType       ActivityType   @default(TODO)
+  status             ActivityStatus @default(OPEN)
+  ownerId            String?
+  createdById        String
+  dueDate            DateTime?
+  completedAt        DateTime?
+  completedById      String?
+  followUpActivityId String?
+  metadata           Json?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  owner            User?      @relation("ActivityOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  createdBy        User       @relation("ActivityCreatedBy", fields: [createdById], references: [id])
+  completedBy      User?      @relation("ActivityCompletedBy", fields: [completedById], references: [id], onDelete: SetNull)
+  followUpActivity Activity?  @relation("ActivityFollowUp", fields: [followUpActivityId], references: [id], onDelete: SetNull)
+  parentActivities Activity[] @relation("ActivityFollowUp")
+
+  @@index([entityType, entityId, status])
+  @@index([ownerId, status, dueDate])
+}
+
+model ChatterEntry {
+  id          String   @id @default(uuid())
+  entityType  String
+  entityId    String
+  entryType   String   @default("NOTE")
+  body        String
+  attachments Json?
+  metadata    Json?
+  authorId    String?
+  createdAt   DateTime @default(now())
+
+  author User? @relation("ChatterAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt])
+}
+
+model DomainFilter {
+  id          String            @id @default(uuid())
+  moduleKey   String
+  entityType  String
+  name        String
+  description String?
+  scope       DomainFilterScope @default(USER)
+  ownerId     String?
+  isDefault   Boolean           @default(false)
+  definition  Json
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  owner User? @relation("DomainFilterOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@unique([moduleKey, entityType, name, ownerId])
+  @@index([moduleKey, entityType, scope])
+}
+
+model KpiSnapshot {
+  id                    String   @id @default(uuid())
+  snapshotKey           String   @unique
+  openWorkOrders        Int      @default(0)
+  lowStockAlerts        Int      @default(0)
+  pendingPurchaseOrders Int      @default(0)
+  openActivities        Int      @default(0)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  refreshedByJobId      String?
+}
+
+model Job {
+  id           String    @id @default(uuid())
+  type         String
+  status       JobStatus @default(QUEUED)
+  payload      Json
+  result       Json?
+  errorMessage String?
+  attempts     Int       @default(0)
+  maxAttempts  Int       @default(3)
+  availableAt  DateTime  @default(now())
+  scheduledAt  DateTime?
+  lockedAt     DateTime?
+  lockedBy     String?
+  createdById  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  completedAt  DateTime?
+
+  createdBy User? @relation("JobCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([status, availableAt])
+  @@index([type, status, createdAt])
+}
+
+model UpgradeRun {
+  id              String           @id @default(uuid())
+  version         String           @unique
+  status          UpgradeRunStatus @default(PENDING)
+  summary         String
+  migrationNotes  Json?
+  preflightReport Json?
+  resultReport    Json?
+  errorMessage    String?
+  actorId         String?
+  startedAt       DateTime         @default(now())
+  completedAt     DateTime?
+
+  actor User? @relation("UpgradeRunActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([status, startedAt])
+}
