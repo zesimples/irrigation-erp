@@ -30,7 +30,7 @@ services:
 
   backend:
     build:
-      context: ../../irrigation_erp_backend
+      context: ../../backend
       dockerfile: Dockerfile
     restart: unless-stopped
     env_file:
@@ -56,7 +56,7 @@ services:
 
   frontend:
     build:
-      context: ../../irrigation_erp_frontend
+      context: ../../frontend
       dockerfile: Dockerfile
       args:
         BACKEND_URL: http://backend:3000
