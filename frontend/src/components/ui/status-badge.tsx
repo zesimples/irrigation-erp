@@ -2,9 +2,9 @@
 
 import { useI18n } from "@/components/providers/i18n-provider";
 import { humanizeCode, translateCode } from "@/lib/i18n";
-import { clsx } from "@/lib/utils";
+import { Badge, type BadgeProps } from "@/components/ui/badge-ui";
 
-const STATUS_STYLE: Record<string, string> = {
+const STATUS_VARIANT: Record<string, BadgeProps["variant"]> = {
   OPEN: "neutral",
   DRAFT: "neutral",
   SUBMITTED: "warning",
@@ -26,14 +26,14 @@ const STATUS_STYLE: Record<string, string> = {
   RUNNING: "info",
   RETRYING: "warning",
   SUCCEEDED: "success",
-  FAILED: "danger",
+  FAILED: "destructive",
   PARTIAL: "warning",
   HEALTHY: "success",
   WARNING: "warning",
-  CRITICAL: "danger",
-  CANCELLED: "danger",
-  INACTIVE: "danger",
-  RETIRED: "danger",
+  CRITICAL: "destructive",
+  CANCELLED: "destructive",
+  INACTIVE: "destructive",
+  RETIRED: "destructive",
   DONE: "success",
   QUEUED: "neutral",
   RELEASED: "info",
@@ -41,23 +41,23 @@ const STATUS_STYLE: Record<string, string> = {
   IN_STOCK: "info",
   INSTALLED: "success",
   RETURNED: "warning",
-  SCRAPPED: "danger",
+  SCRAPPED: "destructive",
   STALE: "warning",
-  OFFLINE: "danger",
+  OFFLINE: "destructive",
   PAUSED: "warning",
-  EXPIRED: "danger",
+  EXPIRED: "destructive",
 };
 
 export function StatusBadge({ status }: { status?: string }) {
   const { t } = useI18n();
 
-  if (!status) return <span className="badge neutral">{t("app.notAvailable")}</span>;
+  if (!status) return <Badge variant="neutral">{t("app.notAvailable")}</Badge>;
 
-  const style = STATUS_STYLE[status] ?? "neutral";
+  const variant = STATUS_VARIANT[status] ?? "neutral";
 
   return (
-    <span className={clsx("badge", style)}>
+    <Badge variant={variant}>
       {translateCode(t, "status", status, humanizeCode(status))}
-    </span>
+    </Badge>
   );
 }

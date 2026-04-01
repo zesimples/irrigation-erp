@@ -1,18 +1,42 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { ModuleHeader } from "@/components/ui/module-header";
 import { ErrorState, LoadingState } from "@/components/ui/states";
 import { PermissionGate } from "@/components/auth/permission-gate";
 import { DomainFilterBar } from "@/components/filters/domain-filter-bar";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Pagination, paginateItems } from "@/components/ui/pagination";
 import { api, apiRequest } from "@/lib/api-client";
 import { Customer, InstalledAsset, SalesOrder, WorkOrder } from "@/lib/types";
 import { toDateTime } from "@/lib/utils";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { translateCode } from "@/lib/i18n";
+
+const workOrderSchema = z.object({
+  type: z.enum(["INSTALLATION", "MAINTENANCE", "REPAIR"]),
+  customerId: z.string().min(1, "Customer is required"),
+  siteId: z.string(),
+  salesOrderId: z.string(),
+  installedAssetId: z.string(),
+  priority: z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]),
+  description: z.string().min(1, "Description is required"),
+  scheduledStart: z.string(),
+  scheduledEnd: z.string(),
+});
+
+type WorkOrderFormData = z.infer<typeof workOrderSchema>;
 
 export default function WorkOrdersPage() {
   const [workOrders, setWorkOrders] = useState<WorkOrder[]>([]);
@@ -22,26 +46,39 @@ export default function WorkOrdersPage() {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
   const [serverFilter, setServerFilter] = useState<{ filterId?: string; domain?: string }>({});
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 20;
   const { hasPermission } = useAuth();
   const { t } = useI18n();
 
-  const [form, setForm] = useState({
-    type: "INSTALLATION",
-    customerId: "",
-    siteId: "",
-    salesOrderId: "",
-    installedAssetId: "",
-    priority: "MEDIUM",
-    description: t(
-      "workOrders.defaultDescription",
-      undefined,
-      "Install controller and commission irrigation zones",
-    ),
-    scheduledStart: "",
-    scheduledEnd: "",
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    reset: resetForm,
+    formState: { errors, isSubmitting },
+  } = useForm<WorkOrderFormData>({
+    resolver: zodResolver(workOrderSchema),
+    defaultValues: {
+      type: "INSTALLATION",
+      customerId: "",
+      siteId: "",
+      salesOrderId: "",
+      installedAssetId: "",
+      priority: "MEDIUM",
+      description: t(
+        "workOrders.defaultDescription",
+        undefined,
+        "Install controller and commission irrigation zones",
+      ),
+      scheduledStart: "",
+      scheduledEnd: "",
+    },
   });
+
+  const watchedCustomerId = watch("customerId");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -58,10 +95,9 @@ export default function WorkOrdersPage() {
       setCustomers(customerData);
       setOrders(orderData);
       setAssets(assetData);
-      setForm((prev) => ({
-        ...prev,
-        customerId: prev.customerId || customerData[0]?.id || "",
-      }));
+      if (!watchedCustomerId && customerData[0]?.id) {
+        setValue("customerId", customerData[0].id);
+      }
     } catch (err) {
       setError(
         err instanceof Error
@@ -80,7 +116,7 @@ export default function WorkOrdersPage() {
   const filtered = useMemo(() => {
     const text = query.toLowerCase().trim();
     if (!text) return workOrders;
-    return workOrders.filter((workOrder) =>
+    const result = workOrders.filter((workOrder) =>
       [
         workOrder.workOrderNumber,
         workOrder.description,
@@ -92,17 +128,22 @@ export default function WorkOrdersPage() {
         .toLowerCase()
         .includes(text),
     );
+    setPage(1);
+    return result;
   }, [workOrders, query]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const paginatedWorkOrders = paginateItems(filtered, page, PAGE_SIZE);
+
   const selectedCustomer = useMemo(
-    () => customers.find((customer) => customer.id === form.customerId),
-    [customers, form.customerId],
+    () => customers.find((customer) => customer.id === watchedCustomerId),
+    [customers, watchedCustomerId],
   );
 
   if (loading) {
     return (
       <LoadingState
-        label={t("workOrders.loadingWorkspace", undefined, "Loading field service workspace…")}
+        label={t("workOrders.loadingWorkspace", undefined, "Loading field service workspace...")}
       />
     );
   }
@@ -111,7 +152,7 @@ export default function WorkOrdersPage() {
 
   return (
     <PermissionGate permission="field_service.work_orders.read">
-      <div className="page-grid">
+      <div className="space-y-6">
         <ModuleHeader
           title={t("workOrders.title", undefined, "Field Service · Work Orders")}
           subtitle={t(
@@ -120,8 +161,7 @@ export default function WorkOrdersPage() {
             "Track installation and maintenance execution with assignment and completion controls.",
           )}
           actions={
-            <input
-              className="input"
+            <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t(
@@ -139,240 +179,185 @@ export default function WorkOrdersPage() {
           onApply={(payload) => setServerFilter(payload)}
         />
 
-        <section className="card">
-          <div className="card-header">
-            <h2>{t("workOrders.listTitle", undefined, "Work orders")}</h2>
-            <span>{filtered.length}</span>
-          </div>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>WO</th>
-                  <th>{t("workOrders.type", undefined, "Type")}</th>
-                  <th>{t("crm.clients.customers", undefined, "Customer")}</th>
-                  <th>{t("workOrders.technician", undefined, "Technician")}</th>
-                  <th>{t("workOrders.priority", undefined, "Priority")}</th>
-                  <th>{t("dashboard.status", undefined, "Status")}</th>
-                  <th>{t("workOrders.scheduled", undefined, "Scheduled")}</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((workOrder) => (
-                  <tr key={workOrder.id}>
-                    <td>{workOrder.workOrderNumber}</td>
-                    <td>{translateCode(t, "workOrderType", workOrder.type, workOrder.type)}</td>
-                    <td>{workOrder.customer?.legalName ?? workOrder.customerId}</td>
-                    <td>
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle>{t("workOrders.listTitle", undefined, "Work orders")}</CardTitle>
+              <span className="text-muted-foreground text-sm">{filtered.length}</span>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>WO</TableHead>
+                  <TableHead>{t("workOrders.type", undefined, "Type")}</TableHead>
+                  <TableHead>{t("crm.clients.customers", undefined, "Customer")}</TableHead>
+                  <TableHead>{t("workOrders.technician", undefined, "Technician")}</TableHead>
+                  <TableHead>{t("workOrders.priority", undefined, "Priority")}</TableHead>
+                  <TableHead>{t("dashboard.status", undefined, "Status")}</TableHead>
+                  <TableHead>{t("workOrders.scheduled", undefined, "Scheduled")}</TableHead>
+                  <TableHead></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {paginatedWorkOrders.map((workOrder) => (
+                  <TableRow key={workOrder.id}>
+                    <TableCell>{workOrder.workOrderNumber}</TableCell>
+                    <TableCell>{translateCode(t, "workOrderType", workOrder.type, workOrder.type)}</TableCell>
+                    <TableCell>{workOrder.customer?.legalName ?? workOrder.customerId}</TableCell>
+                    <TableCell>
                       {workOrder.assignedTechnician?.fullName ||
                         t("workOrders.unassigned", undefined, "Unassigned")}
-                    </td>
-                    <td>{translateCode(t, "priority", workOrder.priority, workOrder.priority)}</td>
-                    <td>
+                    </TableCell>
+                    <TableCell>{translateCode(t, "priority", workOrder.priority, workOrder.priority)}</TableCell>
+                    <TableCell>
                       <StatusBadge status={workOrder.status} />
-                    </td>
-                    <td>{workOrder.scheduledStart ? toDateTime(workOrder.scheduledStart) : t("app.notAvailable")}</td>
-                    <td>
-                      <Link
-                        href={`/field-service/work-orders/${workOrder.id}`}
-                        className="button small ghost"
-                      >
-                        {t("crm.clients.open", undefined, "Open")}
-                      </Link>
-                    </td>
-                  </tr>
+                    </TableCell>
+                    <TableCell>{workOrder.scheduledStart ? toDateTime(workOrder.scheduledStart) : t("app.notAvailable")}</TableCell>
+                    <TableCell>
+                      <Button variant="ghost" size="sm" asChild>
+                        <Link href={`/field-service/work-orders/${workOrder.id}`}>
+                          {t("crm.clients.open", undefined, "Open")}
+                        </Link>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 ))}
                 {filtered.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="table-empty">
+                  <TableRow>
+                    <TableCell colSpan={8} className="text-center text-muted-foreground">
                       {t("workOrders.noneInFilter", undefined, "No work orders in current filter.")}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : null}
-              </tbody>
-            </table>
-          </div>
-        </section>
+              </TableBody>
+            </Table>
+            {totalPages > 1 && (
+              <div className="pt-4 border-t mt-4">
+                <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         {hasPermission("field_service.work_orders.write") ? (
-          <section className="card">
-            <div className="card-header">
-              <h2>{t("workOrders.createTitle", undefined, "Create work order")}</h2>
-            </div>
-            <form
-              className="form-grid"
-              onSubmit={async (event: FormEvent<HTMLFormElement>) => {
-                event.preventDefault();
-                setCreating(true);
-                try {
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("workOrders.createTitle", undefined, "Create work order")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form
+                className="space-y-4"
+                onSubmit={handleSubmit(async (data) => {
                   await apiRequest("field-service/work-orders", {
                     method: "POST",
                     body: JSON.stringify({
-                      type: form.type,
-                      customerId: form.customerId,
-                      siteId: form.siteId || undefined,
-                      salesOrderId: form.salesOrderId || undefined,
-                      installedAssetId: form.installedAssetId || undefined,
-                      priority: form.priority,
-                      description: form.description,
-                      scheduledStart: form.scheduledStart || undefined,
-                      scheduledEnd: form.scheduledEnd || undefined,
+                      type: data.type,
+                      customerId: data.customerId,
+                      siteId: data.siteId || undefined,
+                      salesOrderId: data.salesOrderId || undefined,
+                      installedAssetId: data.installedAssetId || undefined,
+                      priority: data.priority,
+                      description: data.description,
+                      scheduledStart: data.scheduledStart || undefined,
+                      scheduledEnd: data.scheduledEnd || undefined,
                     }),
                   });
+                  resetForm();
                   await load();
-                } finally {
-                  setCreating(false);
-                }
-              }}
-            >
-              <div className="three-col-grid">
-                <label>
-                  {t("workOrders.type", undefined, "Type")}
-                  <select
-                    value={form.type}
-                    onChange={(event) =>
-                      setForm((prev) => ({ ...prev, type: event.target.value }))
-                    }
-                  >
-                    <option value="INSTALLATION">{t("workOrderType.INSTALLATION")}</option>
-                    <option value="MAINTENANCE">{t("workOrderType.MAINTENANCE")}</option>
-                    <option value="REPAIR">{t("workOrderType.REPAIR")}</option>
-                  </select>
-                </label>
-                <label>
-                  {t("workOrders.priority", undefined, "Priority")}
-                  <select
-                    value={form.priority}
-                    onChange={(event) =>
-                      setForm((prev) => ({ ...prev, priority: event.target.value }))
-                    }
-                  >
-                    <option value="LOW">{t("priority.LOW")}</option>
-                    <option value="MEDIUM">{t("priority.MEDIUM")}</option>
-                    <option value="HIGH">{t("priority.HIGH")}</option>
-                    <option value="CRITICAL">{t("priority.CRITICAL")}</option>
-                  </select>
-                </label>
-                <label>
-                  {t("crm.clients.customers", undefined, "Customer")}
-                  <select
-                    value={form.customerId}
-                    onChange={(event) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        customerId: event.target.value,
-                        siteId: "",
-                      }))
-                    }
-                    required
-                  >
-                    <option value="">{t("workOrders.selectCustomer", undefined, "Select customer")}</option>
-                    {customers.map((customer) => (
-                      <option key={customer.id} value={customer.id}>
-                        {customer.code} · {customer.legalName}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-
-              <div className="three-col-grid">
-                <label>
-                  {t("crm.clients.sites", undefined, "Site")}
-                  <select
-                    value={form.siteId}
-                    onChange={(event) =>
-                      setForm((prev) => ({ ...prev, siteId: event.target.value }))
-                    }
-                  >
-                    <option value="">{t("app.none")}</option>
-                    {(selectedCustomer?.sites ?? []).map((site) => (
-                      <option key={site.id} value={site.id}>
-                        {site.siteCode} · {site.siteName}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  {t("workOrders.salesOrderInstallation", undefined, "Sales order (installation)")}
-                  <select
-                    value={form.salesOrderId}
-                    onChange={(event) =>
-                      setForm((prev) => ({ ...prev, salesOrderId: event.target.value }))
-                    }
-                  >
-                    <option value="">{t("app.none")}</option>
-                    {orders
-                      .filter((order) => order.customerId === form.customerId)
-                      .map((order) => (
-                        <option key={order.id} value={order.id}>
-                          {order.orderNumber} · {translateCode(t, "status", order.status, order.status)}
+                })}
+              >
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <FormField label={t("workOrders.type", undefined, "Type")} error={errors.type?.message}>
+                    <select {...register("type")}>
+                      <option value="INSTALLATION">{t("workOrderType.INSTALLATION")}</option>
+                      <option value="MAINTENANCE">{t("workOrderType.MAINTENANCE")}</option>
+                      <option value="REPAIR">{t("workOrderType.REPAIR")}</option>
+                    </select>
+                  </FormField>
+                  <FormField label={t("workOrders.priority", undefined, "Priority")} error={errors.priority?.message}>
+                    <select {...register("priority")}>
+                      <option value="LOW">{t("priority.LOW")}</option>
+                      <option value="MEDIUM">{t("priority.MEDIUM")}</option>
+                      <option value="HIGH">{t("priority.HIGH")}</option>
+                      <option value="CRITICAL">{t("priority.CRITICAL")}</option>
+                    </select>
+                  </FormField>
+                  <FormField label={t("crm.clients.customers", undefined, "Customer")} error={errors.customerId?.message} required>
+                    <select
+                      {...register("customerId", {
+                        onChange: () => setValue("siteId", ""),
+                      })}
+                    >
+                      <option value="">{t("workOrders.selectCustomer", undefined, "Select customer")}</option>
+                      {customers.map((customer) => (
+                        <option key={customer.id} value={customer.id}>
+                          {customer.code} · {customer.legalName}
                         </option>
                       ))}
-                  </select>
-                </label>
-                <label>
-                  {t("workOrders.assetMaintenance", undefined, "Installed asset (maintenance)")}
-                  <select
-                    value={form.installedAssetId}
-                    onChange={(event) =>
-                      setForm((prev) => ({ ...prev, installedAssetId: event.target.value }))
-                    }
-                  >
-                    <option value="">{t("app.none")}</option>
-                    {assets
-                      .filter((asset) => asset.customerId === form.customerId)
-                      .map((asset) => (
-                        <option key={asset.id} value={asset.id}>
-                          {asset.assetTag} · {asset.product?.name || asset.productId}
+                    </select>
+                  </FormField>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <FormField label={t("crm.clients.sites", undefined, "Site")}>
+                    <select {...register("siteId")}>
+                      <option value="">{t("app.none")}</option>
+                      {(selectedCustomer?.sites ?? []).map((site) => (
+                        <option key={site.id} value={site.id}>
+                          {site.siteCode} · {site.siteName}
                         </option>
                       ))}
-                  </select>
-                </label>
-              </div>
+                    </select>
+                  </FormField>
+                  <FormField label={t("workOrders.salesOrderInstallation", undefined, "Sales order (installation)")}>
+                    <select {...register("salesOrderId")}>
+                      <option value="">{t("app.none")}</option>
+                      {orders
+                        .filter((order) => order.customerId === watchedCustomerId)
+                        .map((order) => (
+                          <option key={order.id} value={order.id}>
+                            {order.orderNumber} · {translateCode(t, "status", order.status, order.status)}
+                          </option>
+                        ))}
+                    </select>
+                  </FormField>
+                  <FormField label={t("workOrders.assetMaintenance", undefined, "Installed asset (maintenance)")}>
+                    <select {...register("installedAssetId")}>
+                      <option value="">{t("app.none")}</option>
+                      {assets
+                        .filter((asset) => asset.customerId === watchedCustomerId)
+                        .map((asset) => (
+                          <option key={asset.id} value={asset.id}>
+                            {asset.assetTag} · {asset.product?.name || asset.productId}
+                          </option>
+                        ))}
+                    </select>
+                  </FormField>
+                </div>
 
-              <label>
-                {t("workOrders.description", undefined, "Description")}
-                <textarea
-                  rows={3}
-                  value={form.description}
-                  onChange={(event) =>
-                    setForm((prev) => ({ ...prev, description: event.target.value }))
-                  }
-                />
-              </label>
+                <FormField label={t("workOrders.description", undefined, "Description")} error={errors.description?.message} required>
+                  <Textarea rows={3} {...register("description")} />
+                </FormField>
 
-              <div className="two-col-grid">
-                <label>
-                  {t("workOrders.scheduledStart", undefined, "Scheduled start")}
-                  <input
-                    type="datetime-local"
-                    value={form.scheduledStart}
-                    onChange={(event) =>
-                      setForm((prev) => ({ ...prev, scheduledStart: event.target.value }))
-                    }
-                  />
-                </label>
-                <label>
-                  {t("workOrders.scheduledEnd", undefined, "Scheduled end")}
-                  <input
-                    type="datetime-local"
-                    value={form.scheduledEnd}
-                    onChange={(event) =>
-                      setForm((prev) => ({ ...prev, scheduledEnd: event.target.value }))
-                    }
-                  />
-                </label>
-              </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormField label={t("workOrders.scheduledStart", undefined, "Scheduled start")}>
+                    <Input type="datetime-local" {...register("scheduledStart")} />
+                  </FormField>
+                  <FormField label={t("workOrders.scheduledEnd", undefined, "Scheduled end")}>
+                    <Input type="datetime-local" {...register("scheduledEnd")} />
+                  </FormField>
+                </div>
 
-              <button type="submit" className="button primary" disabled={creating}>
-                {creating
-                  ? t("crm.clients.creating", undefined, "Creating…")
-                  : t("workOrders.createAction", undefined, "Create work order")}
-              </button>
-            </form>
-          </section>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting
+                    ? t("crm.clients.creating", undefined, "Creating...")
+                    : t("workOrders.createAction", undefined, "Create work order")}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
         ) : null}
       </div>
     </PermissionGate>

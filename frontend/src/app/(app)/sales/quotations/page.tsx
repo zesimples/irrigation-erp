@@ -3,10 +3,22 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { Copy, Plus, RefreshCw, Trash2, Zap } from "lucide-react";
 import { ModuleHeader } from "@/components/ui/module-header";
 import { ErrorState, LoadingState } from "@/components/ui/states";
 import { PermissionGate } from "@/components/auth/permission-gate";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
 import { api, apiRequest } from "@/lib/api-client";
 import {
   Customer,
@@ -240,7 +252,7 @@ export default function SalesQuotationsPage() {
   if (loading) {
     return (
       <LoadingState
-        label={t("sales.quotations.loadingWorkspace", undefined, "Loading sales workspace…")}
+        label={t("sales.quotations.loadingWorkspace", undefined, "Loading sales workspace...")}
       />
     );
   }
@@ -249,138 +261,146 @@ export default function SalesQuotationsPage() {
 
   return (
     <PermissionGate permission={["sales.orders.read", "sales.quotations.write"]}>
-      <div className="page-grid">
+      <div className="space-y-6">
         <ModuleHeader
-          title={t("sales.quotations.title", undefined, "Sales · Quotations")}
+          title={t("sales.quotations.title", undefined, "Sales \u00b7 Quotations")}
           subtitle={t(
             "sales.quotations.subtitle",
             undefined,
             "Create quotations, progress approval state, and convert to confirmed sales orders.",
           )}
           actions={
-            <button type="button" className="button ghost" onClick={() => void load()}>
+            <Button variant="ghost" onClick={() => void load()}>
+              <RefreshCw className="mr-2 h-4 w-4" />
               {t("app.refresh")}
-            </button>
+            </Button>
           }
         />
 
         {hasPermission("sales.quotations.write") ? (
-          <section className="card">
-            <div className="card-header">
-              <h2>{t("sales.quotations.composer", undefined, "Quotation composer")}</h2>
-            </div>
-            <form className="form-grid" onSubmit={createQuotation}>
-              <div className="three-col-grid">
-                <label>
-                  {t("crm.clients.customers", undefined, "Customer")}
-                  <select
-                    value={draft.customerId}
-                    onChange={(event) =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        customerId: event.target.value,
-                        siteId: "",
-                      }))
-                    }
-                    required
-                  >
-                    <option value="">{t("sales.quotations.selectCustomer", undefined, "Select customer")}</option>
-                    {customers.map((customer) => (
-                      <option key={customer.id} value={customer.id}>
-                        {customer.code} · {customer.legalName}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label>
-                  {t("crm.clients.sites", undefined, "Site")}
-                  <select
-                    value={draft.siteId}
-                    onChange={(event) =>
-                      setDraft((prev) => ({ ...prev, siteId: event.target.value }))
-                    }
-                  >
-                    <option value="">{t("sales.quotations.noSpecificSite", undefined, "No specific site")}</option>
-                    {(selectedCustomer?.sites ?? []).map((site) => (
-                      <option key={site.id} value={site.id}>
-                        {site.siteCode} · {site.siteName}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label>
-                  {t("sales.quotations.validUntil", undefined, "Valid until")}
-                  <input
-                    type="date"
-                    value={draft.validUntil}
-                    onChange={(event) =>
-                      setDraft((prev) => ({ ...prev, validUntil: event.target.value }))
-                    }
-                  />
-                </label>
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle>{t("sales.quotations.composer", undefined, "Quotation composer")}</CardTitle>
               </div>
+            </CardHeader>
+            <CardContent>
+              <form className="space-y-4" onSubmit={createQuotation}>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <label>
+                    {t("crm.clients.customers", undefined, "Customer")}
+                    <select
+                      className="mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      value={draft.customerId}
+                      onChange={(event) =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          customerId: event.target.value,
+                          siteId: "",
+                        }))
+                      }
+                      required
+                    >
+                      <option value="">{t("sales.quotations.selectCustomer", undefined, "Select customer")}</option>
+                      {customers.map((customer) => (
+                        <option key={customer.id} value={customer.id}>
+                          {customer.code} · {customer.legalName}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
 
-              <div className="two-col-grid">
-                <label>
-                  {t("sales.quotations.bundleTemplate", undefined, "Quote bundle template")}
-                  <select
-                    value={selectedBundleId}
-                    onChange={(event) => setSelectedBundleId(event.target.value)}
-                  >
-                    <option value="">{t("sales.quotations.manualLines", undefined, "Manual lines")}</option>
-                    {bundleTemplates.map((bundle) => (
-                      <option key={bundle.id} value={bundle.id}>
-                        {bundle.code} · {bundle.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <div className="row-actions">
-                  <button
-                    type="button"
-                    className="button"
-                    disabled={!selectedBundleId}
-                    onClick={() => {
-                      const bundle = bundleTemplates.find((entry) => entry.id === selectedBundleId);
-                      if (!bundle) return;
+                  <label>
+                    {t("crm.clients.sites", undefined, "Site")}
+                    <select
+                      className="mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      value={draft.siteId}
+                      onChange={(event) =>
+                        setDraft((prev) => ({ ...prev, siteId: event.target.value }))
+                      }
+                    >
+                      <option value="">{t("sales.quotations.noSpecificSite", undefined, "No specific site")}</option>
+                      {(selectedCustomer?.sites ?? []).map((site) => (
+                        <option key={site.id} value={site.id}>
+                          {site.siteCode} · {site.siteName}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
 
-                      setDraft((prev) => ({
-                        ...prev,
-                        currency: bundle.currency || prev.currency,
-                        items: bundle.items.map((item) => ({
-                          productId: item.productId,
-                          quantity: item.quantity,
-                          unitPrice: Number(item.unitPrice),
-                          taxRate: Number(item.taxRate),
-                          discountPct: Number(item.discountPct),
-                        })),
-                      }));
-                    }}
-                  >
-                    {t("sales.quotations.applyBundle", undefined, "Apply bundle in 1 click")}
-                  </button>
+                  <label>
+                    {t("sales.quotations.validUntil", undefined, "Valid until")}
+                    <Input
+                      type="date"
+                      className="mt-1"
+                      value={draft.validUntil}
+                      onChange={(event) =>
+                        setDraft((prev) => ({ ...prev, validUntil: event.target.value }))
+                      }
+                    />
+                  </label>
                 </div>
-              </div>
 
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>{t("dashboard.product", undefined, "Product")}</th>
-                      <th>{t("sales.order.qty", undefined, "Qty")}</th>
-                      <th>{t("sales.quotations.unitPrice", undefined, "Unit price")}</th>
-                      <th>{t("sales.quotations.taxPct", undefined, "Tax %")}</th>
-                      <th>{t("sales.quotations.discountPct", undefined, "Discount %")}</th>
-                      <th></th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <label>
+                    {t("sales.quotations.bundleTemplate", undefined, "Quote bundle template")}
+                    <select
+                      className="mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      value={selectedBundleId}
+                      onChange={(event) => setSelectedBundleId(event.target.value)}
+                    >
+                      <option value="">{t("sales.quotations.manualLines", undefined, "Manual lines")}</option>
+                      {bundleTemplates.map((bundle) => (
+                        <option key={bundle.id} value={bundle.id}>
+                          {bundle.code} · {bundle.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={!selectedBundleId}
+                      onClick={() => {
+                        const bundle = bundleTemplates.find((entry) => entry.id === selectedBundleId);
+                        if (!bundle) return;
+
+                        setDraft((prev) => ({
+                          ...prev,
+                          currency: bundle.currency || prev.currency,
+                          items: bundle.items.map((item) => ({
+                            productId: item.productId,
+                            quantity: item.quantity,
+                            unitPrice: Number(item.unitPrice),
+                            taxRate: Number(item.taxRate),
+                            discountPct: Number(item.discountPct),
+                          })),
+                        }));
+                      }}
+                    >
+                      {t("sales.quotations.applyBundle", undefined, "Apply bundle in 1 click")}
+                    </Button>
+                  </div>
+                </div>
+
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("dashboard.product", undefined, "Product")}</TableHead>
+                      <TableHead>{t("sales.order.qty", undefined, "Qty")}</TableHead>
+                      <TableHead>{t("sales.quotations.unitPrice", undefined, "Unit price")}</TableHead>
+                      <TableHead>{t("sales.quotations.taxPct", undefined, "Tax %")}</TableHead>
+                      <TableHead>{t("sales.quotations.discountPct", undefined, "Discount %")}</TableHead>
+                      <TableHead></TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {draft.items.map((item, index) => (
-                      <tr key={`line-${index}`}>
-                        <td>
+                      <TableRow key={`line-${index}`}>
+                        <TableCell>
                           <select
+                            className="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                             required
                             value={item.productId}
                             onChange={(event) =>
@@ -401,9 +421,9 @@ export default function SalesQuotationsPage() {
                               </option>
                             ))}
                           </select>
-                        </td>
-                        <td>
-                          <input
+                        </TableCell>
+                        <TableCell>
+                          <Input
                             type="number"
                             min={1}
                             value={item.quantity}
@@ -421,9 +441,9 @@ export default function SalesQuotationsPage() {
                               }))
                             }
                           />
-                        </td>
-                        <td>
-                          <input
+                        </TableCell>
+                        <TableCell>
+                          <Input
                             type="number"
                             min={0}
                             step="0.01"
@@ -442,9 +462,9 @@ export default function SalesQuotationsPage() {
                               }))
                             }
                           />
-                        </td>
-                        <td>
-                          <input
+                        </TableCell>
+                        <TableCell>
+                          <Input
                             type="number"
                             min={0}
                             step="0.01"
@@ -463,9 +483,9 @@ export default function SalesQuotationsPage() {
                               }))
                             }
                           />
-                        </td>
-                        <td>
-                          <input
+                        </TableCell>
+                        <TableCell>
+                          <Input
                             type="number"
                             min={0}
                             step="0.01"
@@ -484,12 +504,13 @@ export default function SalesQuotationsPage() {
                               }))
                             }
                           />
-                        </td>
-                        <td>
-                          <div className="row-actions compact">
-                            <button
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <Button
                               type="button"
-                              className="button small"
+                              variant="outline"
+                              size="sm"
                               onClick={() =>
                                 setDraft((prev) => ({
                                   ...prev,
@@ -501,11 +522,13 @@ export default function SalesQuotationsPage() {
                                 }))
                               }
                             >
+                              <Copy className="mr-1 h-3 w-3" />
                               Duplicate
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                               type="button"
-                              className="button small ghost"
+                              variant="ghost"
+                              size="sm"
                               onClick={() =>
                                 setDraft((prev) => ({
                                   ...prev,
@@ -516,187 +539,201 @@ export default function SalesQuotationsPage() {
                                 }))
                               }
                             >
+                              <Trash2 className="mr-1 h-3 w-3" />
                               {t("app.remove")}
-                            </button>
+                            </Button>
                           </div>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
-              </div>
+                  </TableBody>
+                </Table>
 
-              <div className="row-actions">
-                <button
-                  type="button"
-                  className="button ghost"
-                  onClick={() =>
-                    setDraft((prev) => ({
-                      ...prev,
-                      items: [
-                        ...prev.items,
-                        {
-                          productId: products[0]?.id ?? "",
-                          quantity: 1,
-                          unitPrice: 100,
-                          taxRate: 23,
-                          discountPct: 0,
-                        },
-                      ],
-                    }))
-                  }
-                >
-                  {t("sales.quotations.addLine", undefined, "Add line")}
-                </button>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        items: [
+                          ...prev.items,
+                          {
+                            productId: products[0]?.id ?? "",
+                            quantity: 1,
+                            unitPrice: 100,
+                            taxRate: 23,
+                            discountPct: 0,
+                          },
+                        ],
+                      }))
+                    }
+                  >
+                    <Plus className="mr-2 h-4 w-4" />
+                    {t("sales.quotations.addLine", undefined, "Add line")}
+                  </Button>
 
-                <button type="submit" className="button primary" disabled={creating}>
-                  {creating
-                    ? t("sales.quotations.creating", undefined, "Creating quotation…")
-                    : t("sales.quotations.createQuotation", undefined, "Create quotation")}
-                </button>
-              </div>
-            </form>
-          </section>
+                  <Button type="submit" disabled={creating}>
+                    {creating
+                      ? t("sales.quotations.creating", undefined, "Creating quotation...")
+                      : t("sales.quotations.createQuotation", undefined, "Create quotation")}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
         ) : null}
 
-        <section className="card">
-          <div className="card-header">
-            <h2>{t("sales.quotations.workflowTitle", undefined, "Quotation workflow (this session)")}</h2>
-            <span>{t("sales.quotations.tracked", { count: workspaceQuotes.length }, `${workspaceQuotes.length} tracked`)}</span>
-          </div>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>{t("sales.quotations.quotation", undefined, "Quotation")}</th>
-                  <th>{t("crm.clients.customers", undefined, "Customer")}</th>
-                  <th>{t("dashboard.status", undefined, "Status")}</th>
-                  <th>{t("crm.clients.created", undefined, "Created")}</th>
-                  <th>{t("purchasing.actions", undefined, "Actions")}</th>
-                </tr>
-              </thead>
-              <tbody>
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle>{t("sales.quotations.workflowTitle", undefined, "Quotation workflow (this session)")}</CardTitle>
+              <span className="text-muted-foreground text-sm">{t("sales.quotations.tracked", { count: workspaceQuotes.length }, `${workspaceQuotes.length} tracked`)}</span>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("sales.quotations.quotation", undefined, "Quotation")}</TableHead>
+                  <TableHead>{t("crm.clients.customers", undefined, "Customer")}</TableHead>
+                  <TableHead>{t("dashboard.status", undefined, "Status")}</TableHead>
+                  <TableHead>{t("crm.clients.created", undefined, "Created")}</TableHead>
+                  <TableHead>{t("purchasing.actions", undefined, "Actions")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {workspaceQuotes.map((quote) => (
-                  <tr key={quote.id}>
-                    <td>{quote.quotationNumber}</td>
-                    <td>{quote.customerName}</td>
-                    <td>
+                  <TableRow key={quote.id}>
+                    <TableCell>{quote.quotationNumber}</TableCell>
+                    <TableCell>{quote.customerName}</TableCell>
+                    <TableCell>
                       <StatusBadge status={quote.status} />
-                    </td>
-                    <td>{toDateTime(quote.createdAt)}</td>
-                    <td>
-                      <div className="row-actions compact">
+                    </TableCell>
+                    <TableCell>{toDateTime(quote.createdAt)}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
                         {quote.status === "DRAFT" && hasPermission("sales.quotations.write") ? (
-                          <button
+                          <Button
                             type="button"
-                            className="button small"
+                            variant="outline"
+                            size="sm"
                             disabled={busyQuoteId === quote.id}
                             onClick={() => void transitionQuotation(quote, "submit")}
                           >
                             {t("sales.quotations.submit", undefined, "Submit")}
-                          </button>
+                          </Button>
                         ) : null}
                         {quote.status === "DRAFT" &&
                         hasPermission("sales.quotations.approve") &&
                         hasPermission("sales.orders.write") ? (
-                          <button
+                          <Button
                             type="button"
-                            className="button small primary"
+                            size="sm"
                             disabled={busyQuoteId === quote.id}
                             onClick={() => void transitionQuotation(quote, "fast-track")}
                             title="Submit + approve + convert in one action"
                           >
+                            <Zap className="mr-1 h-3 w-3" />
                             Fast-track SO
-                          </button>
+                          </Button>
                         ) : null}
                         {quote.status === "SUBMITTED" && hasPermission("sales.quotations.approve") ? (
-                          <button
+                          <Button
                             type="button"
-                            className="button small"
+                            variant="outline"
+                            size="sm"
                             disabled={busyQuoteId === quote.id}
                             onClick={() => void transitionQuotation(quote, "approve")}
                           >
                             {t("sales.quotations.approve", undefined, "Approve")}
-                          </button>
+                          </Button>
                         ) : null}
                         {quote.status === "APPROVED" && hasPermission("sales.orders.write") ? (
-                          <button
+                          <Button
                             type="button"
-                            className="button small"
+                            variant="outline"
+                            size="sm"
                             disabled={busyQuoteId === quote.id}
                             onClick={() => void transitionQuotation(quote, "convert")}
                           >
                             {t("sales.quotations.convert", undefined, "Convert")}
-                          </button>
+                          </Button>
                         ) : null}
                         {quote.convertedOrderId ? (
-                          <Link href={`/sales/orders/${quote.convertedOrderId}`} className="button small ghost">
-                            {t("sales.quotations.viewSo", undefined, "View SO")}
-                          </Link>
+                          <Button variant="ghost" size="sm" asChild>
+                            <Link href={`/sales/orders/${quote.convertedOrderId}`}>
+                              {t("sales.quotations.viewSo", undefined, "View SO")}
+                            </Link>
+                          </Button>
                         ) : null}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
                 {workspaceQuotes.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="table-empty">
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center text-muted-foreground">
                       {t(
                         "sales.quotations.noSessionQuotes",
                         undefined,
                         "No quotations created in this browser session.",
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : null}
-              </tbody>
-            </table>
-          </div>
-        </section>
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
 
-        <section className="card">
-          <div className="card-header">
-            <h2>{t("sales.orders.title", undefined, "Sales orders")}</h2>
-            <span>{orders.length}</span>
-          </div>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>{t("sales.orders.order", undefined, "Order")}</th>
-                  <th>{t("crm.clients.customers", undefined, "Customer")}</th>
-                  <th>{t("dashboard.status", undefined, "Status")}</th>
-                  <th>{t("sales.orders.totalGross", undefined, "Total gross")}</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle>{t("sales.orders.title", undefined, "Sales orders")}</CardTitle>
+              <span className="text-muted-foreground text-sm">{orders.length}</span>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("sales.orders.order", undefined, "Order")}</TableHead>
+                  <TableHead>{t("crm.clients.customers", undefined, "Customer")}</TableHead>
+                  <TableHead>{t("dashboard.status", undefined, "Status")}</TableHead>
+                  <TableHead>{t("sales.orders.totalGross", undefined, "Total gross")}</TableHead>
+                  <TableHead></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {orders.map((order) => (
-                  <tr key={order.id}>
-                    <td>{order.orderNumber}</td>
-                    <td>{order.customer?.legalName || order.customerId}</td>
-                    <td>
+                  <TableRow key={order.id}>
+                    <TableCell>{order.orderNumber}</TableCell>
+                    <TableCell>{order.customer?.legalName || order.customerId}</TableCell>
+                    <TableCell>
                       <StatusBadge status={order.status} />
-                    </td>
-                    <td>{toCurrency(order.totalGross, order.currency)}</td>
-                    <td>
-                      <Link href={`/sales/orders/${order.id}`} className="button small ghost">
-                        {t("sales.orders.openDetail", undefined, "Open detail")}
-                      </Link>
-                    </td>
-                  </tr>
+                    </TableCell>
+                    <TableCell>{toCurrency(order.totalGross, order.currency)}</TableCell>
+                    <TableCell>
+                      <Button variant="ghost" size="sm" asChild>
+                        <Link href={`/sales/orders/${order.id}`}>
+                          {t("sales.orders.openDetail", undefined, "Open detail")}
+                        </Link>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 ))}
                 {orders.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="table-empty">
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center text-muted-foreground">
                       {t("sales.orders.none", undefined, "No sales orders yet.")}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : null}
-              </tbody>
-            </table>
-          </div>
-        </section>
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       </div>
     </PermissionGate>
   );

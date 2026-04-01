@@ -3,6 +3,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { APP_NAME } from "@/lib/config";
 import { AuthProvider } from "@/components/providers/auth-provider";
 import { I18nProvider } from "@/components/providers/i18n-provider";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { Toaster } from "@/components/ui/sonner";
 import { getServerLocale } from "@/lib/i18n/server";
 import "./globals.css";
 
@@ -32,7 +34,10 @@ export default async function RootLayout({
     <html lang={locale} className={`${geistSans.variable} ${geistMono.variable}`}>
       <body>
         <I18nProvider initialLocale={locale}>
-          <AuthProvider>{children}</AuthProvider>
+          <TooltipProvider>
+            <AuthProvider>{children}</AuthProvider>
+            <Toaster richColors position="top-right" />
+          </TooltipProvider>
         </I18nProvider>
       </body>
     </html>

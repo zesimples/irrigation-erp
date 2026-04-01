@@ -10,6 +10,9 @@ import { AdminRecordForm } from "@/components/admin-scaffold/admin-record-form";
 import { usePersistedAdminFilters } from "@/components/admin-scaffold/use-persisted-admin-filters";
 import { ModuleHeader } from "@/components/ui/module-header";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api-client";
 import { Technician } from "@/lib/types";
 
@@ -94,11 +97,11 @@ export default function AdminTechniciansPage() {
         key: "active",
         label: "Status",
         render: (row) => (
-          <div className="row-actions compact">
+          <div className="flex items-center gap-2">
             <StatusBadge status={row.active ? "ACTIVE" : "INACTIVE"} />
-            <button
-              type="button"
-              className="button small"
+            <Button
+              variant="outline"
+              size="sm"
               onClick={async () => {
                 setError(undefined);
                 try {
@@ -110,7 +113,7 @@ export default function AdminTechniciansPage() {
               }}
             >
               {row.active ? "Deactivate" : "Activate"}
-            </button>
+            </Button>
           </div>
         ),
       },
@@ -119,11 +122,11 @@ export default function AdminTechniciansPage() {
         label: "Van location",
         render: (row) => {
           const van = row.stockLocations[0];
-          if (van) return <span className="muted">{van.code}</span>;
+          if (van) return <span className="text-muted-foreground text-sm">{van.code}</span>;
           return (
-            <button
-              type="button"
-              className="button small"
+            <Button
+              variant="outline"
+              size="sm"
               onClick={async () => {
                 setError(undefined);
                 try {
@@ -135,7 +138,7 @@ export default function AdminTechniciansPage() {
               }}
             >
               Set up van
-            </button>
+            </Button>
           );
         },
       },
@@ -144,32 +147,38 @@ export default function AdminTechniciansPage() {
   );
 
   return (
-    <div className="page-grid">
+    <div className="space-y-6">
       <ModuleHeader
         title="Admin · Technicians"
         subtitle="Provision technician accounts for field service assignment"
       />
 
-      <div className="card">
-        <AdminActionBar
-          query={String(filters.q ?? "")}
-          onQueryChange={(value) => setFilters((prev) => ({ ...prev, q: value }))}
-          compact={Boolean(filters.compact)}
-          onCompactToggle={() => setFilters((prev) => ({ ...prev, compact: !prev.compact }))}
-          onResetFilters={reset}
-          rightSlot={<small>{loading ? "Loading..." : `${filtered.length} technician(s)`}</small>}
-        />
+      <Card>
+        <CardContent className="p-6">
+          <AdminActionBar
+            query={String(filters.q ?? "")}
+            onQueryChange={(value) => setFilters((prev) => ({ ...prev, q: value }))}
+            compact={Boolean(filters.compact)}
+            onCompactToggle={() => setFilters((prev) => ({ ...prev, compact: !prev.compact }))}
+            onResetFilters={reset}
+            rightSlot={<small>{loading ? "Loading..." : `${filtered.length} technician(s)`}</small>}
+          />
 
-        {error ? <div className="state-card error">{error}</div> : null}
+          {error ? (
+            <Card className="border-destructive/50 bg-destructive/5 mt-3">
+              <CardContent className="p-4 text-destructive">{error}</CardContent>
+            </Card>
+          ) : null}
 
-        <AdminDataTable
-          columns={columns}
-          rows={filtered}
-          rowKey={(row) => row.id}
-          compact={Boolean(filters.compact)}
-          emptyState="No technicians found"
-        />
-      </div>
+          <AdminDataTable
+            columns={columns}
+            rows={filtered}
+            rowKey={(row) => row.id}
+            compact={Boolean(filters.compact)}
+            emptyState="No technicians found"
+          />
+        </CardContent>
+      </Card>
 
       <AdminRecordForm
         title="Add Technician"
@@ -197,26 +206,26 @@ export default function AdminTechniciansPage() {
         saving={saving}
         submitLabel="Add technician"
       >
-        <label>
-          Full name
-          <input
+        <label className="space-y-1">
+          <span className="text-sm font-medium">Full name</span>
+          <Input
             value={form.fullName}
             onChange={(e) => setForm((prev) => ({ ...prev, fullName: e.target.value }))}
             required
           />
         </label>
-        <label>
-          Email
-          <input
+        <label className="space-y-1">
+          <span className="text-sm font-medium">Email</span>
+          <Input
             type="email"
             value={form.email}
             onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
             required
           />
         </label>
-        <label>
-          Initial password
-          <input
+        <label className="space-y-1">
+          <span className="text-sm font-medium">Initial password</span>
+          <Input
             type="password"
             value={form.password}
             onChange={(e) => setForm((prev) => ({ ...prev, password: e.target.value }))}
@@ -224,9 +233,10 @@ export default function AdminTechniciansPage() {
             minLength={8}
           />
         </label>
-        <label>
-          Skill level
+        <label className="space-y-1">
+          <span className="text-sm font-medium">Skill level</span>
           <select
+            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
             value={form.skillLevel}
             onChange={(e) => setForm((prev) => ({ ...prev, skillLevel: e.target.value }))}
           >
@@ -235,9 +245,9 @@ export default function AdminTechniciansPage() {
             <option value="SENIOR">Senior</option>
           </select>
         </label>
-        <label>
-          Certifications
-          <input
+        <label className="space-y-1">
+          <span className="text-sm font-medium">Certifications</span>
+          <Input
             value={form.certifications}
             onChange={(e) => setForm((prev) => ({ ...prev, certifications: e.target.value }))}
             placeholder="e.g. Pump Calibration, Fertigation Controllers"

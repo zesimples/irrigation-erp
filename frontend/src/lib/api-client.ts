@@ -33,6 +33,7 @@ import {
   TwoFactorEnrollmentConfirmResponse,
   TwoFactorEnrollmentInitResponse,
   TwoFactorStatus,
+  SerialUnit,
   WorkOrder,
 } from "@/lib/types";
 

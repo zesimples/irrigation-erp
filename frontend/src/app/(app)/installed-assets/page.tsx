@@ -2,10 +2,16 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Search } from "lucide-react";
 import { ModuleHeader } from "@/components/ui/module-header";
 import { ErrorState, LoadingState } from "@/components/ui/states";
 import { PermissionGate } from "@/components/auth/permission-gate";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Pagination, paginateItems } from "@/components/ui/pagination";
 import { api } from "@/lib/api-client";
 import { InstalledAsset } from "@/lib/types";
 import { toDate } from "@/lib/utils";
@@ -14,6 +20,8 @@ import { useI18n } from "@/components/providers/i18n-provider";
 export default function InstalledAssetsPage() {
   const [assets, setAssets] = useState<InstalledAsset[]>([]);
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 20;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { t } = useI18n();
@@ -39,7 +47,7 @@ export default function InstalledAssetsPage() {
     const text = query.toLowerCase().trim();
     if (!text) return assets;
 
-    return assets.filter((asset) =>
+    const result = assets.filter((asset) =>
       [
         asset.assetTag,
         asset.customer?.legalName,
@@ -52,14 +60,19 @@ export default function InstalledAssetsPage() {
         .toLowerCase()
         .includes(text),
     );
+    setPage(1);
+    return result;
   }, [assets, query]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const paginatedAssets = paginateItems(filtered, page, PAGE_SIZE);
 
   if (loading) return <LoadingState label={t("assets.loading", undefined, "Loading installed assets…")} />;
   if (error) return <ErrorState error={error} onRetry={() => void load()} />;
 
   return (
     <PermissionGate permission="installed_assets.read">
-      <div className="page-grid">
+      <div className="space-y-6">
         <ModuleHeader
           title={t("assets.title", undefined, "Installed Assets")}
           subtitle={t(
@@ -68,8 +81,7 @@ export default function InstalledAssetsPage() {
             "Lifecycle registry for deployed irrigation assets and timeline events.",
           )}
           actions={
-            <input
-              className="input"
+            <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t("assets.searchPlaceholder", undefined, "Search by asset tag, customer, serial")}
@@ -77,53 +89,62 @@ export default function InstalledAssetsPage() {
           }
         />
 
-        <section className="card">
-          <div className="card-header">
-            <h2>{t("assets.register", undefined, "Asset register")}</h2>
-            <span>{filtered.length}</span>
-          </div>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>{t("assets.assetTag", undefined, "Asset tag")}</th>
-                  <th>{t("dashboard.product", undefined, "Product")}</th>
-                  <th>{t("crm.clients.customers", undefined, "Customer")}</th>
-                  <th>{t("assets.serial", undefined, "Serial")}</th>
-                  <th>{t("assets.installed", undefined, "Installed")}</th>
-                  <th>{t("dashboard.status", undefined, "Status")}</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((asset) => (
-                  <tr key={asset.id}>
-                    <td>{asset.assetTag}</td>
-                    <td>{asset.product?.name || asset.productId}</td>
-                    <td>{asset.customer?.legalName || asset.customerId}</td>
-                    <td>{asset.serialUnit?.serialNumber || "—"}</td>
-                    <td>{toDate(asset.installedAt)}</td>
-                    <td>
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle>{t("assets.register", undefined, "Asset register")}</CardTitle>
+              <span>{filtered.length}</span>
+            </div>
+          </CardHeader>
+          <CardContent className="p-6">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("assets.assetTag", undefined, "Asset tag")}</TableHead>
+                  <TableHead>{t("dashboard.product", undefined, "Product")}</TableHead>
+                  <TableHead>{t("crm.clients.customers", undefined, "Customer")}</TableHead>
+                  <TableHead>{t("assets.serial", undefined, "Serial")}</TableHead>
+                  <TableHead>{t("assets.installed", undefined, "Installed")}</TableHead>
+                  <TableHead>{t("dashboard.status", undefined, "Status")}</TableHead>
+                  <TableHead></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {paginatedAssets.map((asset) => (
+                  <TableRow key={asset.id}>
+                    <TableCell>{asset.assetTag}</TableCell>
+                    <TableCell>{asset.product?.name || asset.productId}</TableCell>
+                    <TableCell>{asset.customer?.legalName || asset.customerId}</TableCell>
+                    <TableCell>{asset.serialUnit?.serialNumber || "—"}</TableCell>
+                    <TableCell>{toDate(asset.installedAt)}</TableCell>
+                    <TableCell>
                       <StatusBadge status={asset.status} />
-                    </td>
-                    <td>
-                      <Link href={`/installed-assets/${asset.id}`} className="button small ghost">
-                        {t("crm.clients.open", undefined, "Open")}
-                      </Link>
-                    </td>
-                  </tr>
+                    </TableCell>
+                    <TableCell>
+                      <Button variant="ghost" size="sm" asChild>
+                        <Link href={`/installed-assets/${asset.id}`}>
+                          {t("crm.clients.open", undefined, "Open")}
+                        </Link>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 ))}
                 {filtered.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="table-empty">
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center text-muted-foreground">
                       {t("assets.noMatch", undefined, "No assets match the filter.")}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : null}
-              </tbody>
-            </table>
-          </div>
-        </section>
+              </TableBody>
+            </Table>
+            {totalPages > 1 && (
+              <div className="pt-4 border-t mt-4">
+                <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </PermissionGate>
   );

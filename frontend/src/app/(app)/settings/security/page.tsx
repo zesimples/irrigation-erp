@@ -1,9 +1,13 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { ShieldCheck } from "lucide-react";
 import { ModuleHeader } from "@/components/ui/module-header";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useI18n } from "@/components/providers/i18n-provider";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   ApiError,
   confirmTwoFactorEnrollment,
@@ -167,161 +171,188 @@ export default function SecuritySettingsPage() {
 
   if (!isAdmin) {
     return (
-      <div className="page-grid">
+      <div className="space-y-6">
         <ModuleHeader
           title={t("security.title")}
           subtitle={t("security.adminOnlySubtitle")}
         />
-        <div className="state-card warning">{t("security.noAccess")}</div>
+        <Card className="border-amber-200 bg-amber-50">
+          <CardContent className="p-4 text-amber-800">
+            {t("security.noAccess")}
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
   return (
-    <div className="page-grid">
+    <div className="space-y-6">
       <ModuleHeader
         title={t("security.title")}
         subtitle={t("security.subtitle")}
       />
 
-      <section className="card">
-        <div className="card-header">
-          <h2>{t("security.twoFactorStatus")}</h2>
-        </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("security.twoFactorStatus")}</CardTitle>
+        </CardHeader>
+        <CardContent className="p-6">
+          {status ? (
+            <ul className="space-y-2">
+              <li className="flex items-center justify-between">
+                <span>{t("security.enabled")}</span>
+                <strong>{status.enabled ? t("app.yes") : t("app.no")}</strong>
+              </li>
+              <li className="flex items-center justify-between">
+                <span>{t("security.method")}</span>
+                <strong>{status.method ?? "-"}</strong>
+              </li>
+              <li className="flex items-center justify-between">
+                <span>{t("security.backupCodesRemaining")}</span>
+                <strong>{status.backupCodesRemaining}</strong>
+              </li>
+            </ul>
+          ) : (
+            <Card className="border-dashed">
+              <CardContent className="p-4 text-muted-foreground">
+                {t("security.loadingStatus")}
+              </CardContent>
+            </Card>
+          )}
 
-        {status ? (
-          <ul className="detail-list">
-            <li>
-              <span>{t("security.enabled")}</span>
-              <strong>{status.enabled ? t("app.yes") : t("app.no")}</strong>
-            </li>
-            <li>
-              <span>{t("security.method")}</span>
-              <strong>{status.method ?? "-"}</strong>
-            </li>
-            <li>
-              <span>{t("security.backupCodesRemaining")}</span>
-              <strong>{status.backupCodesRemaining}</strong>
-            </li>
-          </ul>
-        ) : (
-          <div className="state-card">{t("security.loadingStatus")}</div>
-        )}
-
-        {!status?.enabled ? (
-          <div className="row-actions" style={{ marginTop: "0.75rem" }}>
-            <button type="button" className="button primary" disabled={busy} onClick={handleInitEnrollment}>
-              {t("security.startEnrollment")}
-            </button>
-          </div>
-        ) : null}
-      </section>
+          {!status?.enabled ? (
+            <div className="flex items-center gap-2 mt-3">
+              <Button disabled={busy} onClick={handleInitEnrollment}>
+                <ShieldCheck className="mr-2 h-4 w-4" />
+                {t("security.startEnrollment")}
+              </Button>
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
 
       {pendingEnrollment ? (
-        <section className="card">
-          <div className="card-header">
-            <h2>{t("security.enrollmentSetup")}</h2>
-          </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("security.enrollmentSetup")}</CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+            <Card className="border-amber-200 bg-amber-50">
+              <CardContent className="p-4 text-amber-800">
+                <p>{t("security.scanQr")}</p>
+                <p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={pendingEnrollment.qrCodeDataUrl}
+                    alt={t("security.qrAlt", undefined, "TOTP enrollment QR code")}
+                    width={220}
+                    height={220}
+                    style={{ borderRadius: 8, border: "1px solid var(--border)", background: "white" }}
+                  />
+                </p>
+                <p>{t("security.manualKey")}</p>
+                <p>
+                  <strong>{pendingEnrollment.manualEntryKey}</strong>
+                </p>
+                <pre className="mt-3 rounded-lg bg-slate-900 text-slate-200 p-3 max-h-44 overflow-auto text-xs font-mono">{parseOtpAuthUri(pendingEnrollment.otpauthUri)}</pre>
+              </CardContent>
+            </Card>
 
-          <div className="state-card warning">
-            <p>{t("security.scanQr")}</p>
-            <p>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={pendingEnrollment.qrCodeDataUrl}
-                alt={t("security.qrAlt", undefined, "TOTP enrollment QR code")}
-                width={220}
-                height={220}
-                style={{ borderRadius: 8, border: "1px solid var(--border)", background: "white" }}
-              />
-            </p>
-            <p>{t("security.manualKey")}</p>
-            <p>
-              <strong>{pendingEnrollment.manualEntryKey}</strong>
-            </p>
-            <pre className="json-box">{parseOtpAuthUri(pendingEnrollment.otpauthUri)}</pre>
-          </div>
-
-          <form className="form-grid" onSubmit={handleConfirmEnrollment}>
-            <label>
-              {t("auth.verificationCode")}
-              <input
-                value={verificationCode}
-                onChange={(event) => setVerificationCode(event.target.value)}
-                placeholder={t("security.codePlaceholder", undefined, "123456")}
-                required
-              />
-            </label>
-            <button className="button primary" type="submit" disabled={busy}>
-              {t("security.confirmEnable")}
-            </button>
-          </form>
-        </section>
+            <form className="space-y-4 mt-4" onSubmit={handleConfirmEnrollment}>
+              <label className="space-y-1">
+                <span className="text-sm font-medium">{t("auth.verificationCode")}</span>
+                <Input
+                  value={verificationCode}
+                  onChange={(event) => setVerificationCode(event.target.value)}
+                  placeholder={t("security.codePlaceholder", undefined, "123456")}
+                  required
+                />
+              </label>
+              <Button type="submit" disabled={busy}>
+                {t("security.confirmEnable")}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
       ) : null}
 
       {status?.enabled ? (
-        <section className="card two-col-grid">
-          <div>
-            <h3>{t("security.regenerateCodes")}</h3>
-            <form className="form-grid" onSubmit={handleRegenerateCodes}>
-              <label>
-                {t("security.currentTotpOrBackup")}
-                <input
-                  value={regenerateCode}
-                  onChange={(event) => setRegenerateCode(event.target.value)}
-                  required
-                />
-              </label>
-              <button className="button" type="submit" disabled={busy}>
-                {t("security.regenerateCodes")}
-              </button>
-            </form>
-          </div>
+        <Card>
+          <CardContent className="p-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <h3 className="text-lg font-semibold mb-3">{t("security.regenerateCodes")}</h3>
+                <form className="space-y-4" onSubmit={handleRegenerateCodes}>
+                  <label className="space-y-1">
+                    <span className="text-sm font-medium">{t("security.currentTotpOrBackup")}</span>
+                    <Input
+                      value={regenerateCode}
+                      onChange={(event) => setRegenerateCode(event.target.value)}
+                      required
+                    />
+                  </label>
+                  <Button variant="outline" type="submit" disabled={busy}>
+                    {t("security.regenerateCodes")}
+                  </Button>
+                </form>
+              </div>
 
-          <div>
-            <h3>{t("security.disableTwoFactor")}</h3>
-            <form className="form-grid" onSubmit={handleDisable}>
-              <label>
-                {t("security.currentPassword")}
-                <input
-                  type="password"
-                  value={disablePassword}
-                  onChange={(event) => setDisablePassword(event.target.value)}
-                  required
-                />
-              </label>
-              <label>
-                {t("security.currentTotpOrBackup")}
-                <input
-                  value={disableCode}
-                  onChange={(event) => setDisableCode(event.target.value)}
-                  required
-                />
-              </label>
-              <button className="button" type="submit" disabled={busy}>
-                {t("security.disableTwoFactor")}
-              </button>
-            </form>
-          </div>
-        </section>
+              <div>
+                <h3 className="text-lg font-semibold mb-3">{t("security.disableTwoFactor")}</h3>
+                <form className="space-y-4" onSubmit={handleDisable}>
+                  <label className="space-y-1">
+                    <span className="text-sm font-medium">{t("security.currentPassword")}</span>
+                    <Input
+                      type="password"
+                      value={disablePassword}
+                      onChange={(event) => setDisablePassword(event.target.value)}
+                      required
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-sm font-medium">{t("security.currentTotpOrBackup")}</span>
+                    <Input
+                      value={disableCode}
+                      onChange={(event) => setDisableCode(event.target.value)}
+                      required
+                    />
+                  </label>
+                  <Button variant="outline" type="submit" disabled={busy}>
+                    {t("security.disableTwoFactor")}
+                  </Button>
+                </form>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       ) : null}
 
       {backupCodes ? (
-        <section className="card">
-          <h3>{t("security.backupCodesShowOnce")}</h3>
-          <p className="muted">{t("security.backupCodesStore")}</p>
-          <div className="chip-row">
-            {backupCodes.map((code) => (
-              <span key={code} className="chip">
-                {code}
-              </span>
-            ))}
-          </div>
-        </section>
+        <Card>
+          <CardContent className="p-6">
+            <h3 className="text-lg font-semibold">{t("security.backupCodesShowOnce")}</h3>
+            <p className="text-muted-foreground text-sm">{t("security.backupCodesStore")}</p>
+            <div className="chip-row mt-3">
+              {backupCodes.map((code) => (
+                <span key={code} className="chip">
+                  {code}
+                </span>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       ) : null}
 
-      {message ? <div className="state-card success">{message}</div> : null}
-      {error ? <div className="state-card error">{error}</div> : null}
+      {message ? (
+        <Card className="border-green-200 bg-green-50">
+          <CardContent className="p-4 text-green-800">{message}</CardContent>
+        </Card>
+      ) : null}
+      {error ? (
+        <Card className="border-destructive/50 bg-destructive/5">
+          <CardContent className="p-4 text-destructive">{error}</CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }

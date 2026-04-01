@@ -1,9 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { RefreshCw } from "lucide-react";
 import { ModuleHeader } from "@/components/ui/module-header";
 import { ErrorState, LoadingState } from "@/components/ui/states";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api } from "@/lib/api-client";
 import {
   EquipmentDataQuarantineRecord,
@@ -98,142 +102,159 @@ export default function TelemetryIntegrationPage() {
   }
 
   return (
-    <div className="page-grid">
+    <div className="space-y-6">
       <ModuleHeader
         title={t("telemetry.title")}
         subtitle={t("telemetry.subtitle")}
         actions={
-          <button type="button" className="button ghost" onClick={() => void load()}>
+          <Button variant="ghost" onClick={() => void load()}>
+            <RefreshCw className="mr-2 h-4 w-4" />
             {t("app.refresh")}
-          </button>
+          </Button>
         }
       />
 
-      <section className="kpi-grid">
-        <article className="card kpi-card">
-          <span>{t("telemetry.activeProvider", undefined, "Active Provider")}</span>
-          <strong>{status.activeProviderKey}</strong>
-        </article>
-        <article className="card kpi-card">
-          <span>{t("telemetry.syncSchedule", undefined, "Sync Schedule")}</span>
-          <strong>
-            {t("telemetry.everySeconds", { value: status.syncIntervalSeconds }, `${status.syncIntervalSeconds}s`)}
-          </strong>
-        </article>
-        <article className="card kpi-card">
-          <span>{t("telemetry.unresolvedQuarantine", undefined, "Unresolved Quarantine")}</span>
-          <strong>{quality.unresolvedCount}</strong>
-        </article>
-        <article className="card kpi-card">
-          <span>{t("telemetry.recentQualityEvents24h", undefined, "Recent Quality Events (24h)")}</span>
-          <strong>{quality.recentCount}</strong>
-        </article>
+      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+        <Card>
+          <CardContent className="p-4 space-y-1">
+            <span className="text-muted-foreground text-sm">{t("telemetry.activeProvider", undefined, "Active Provider")}</span>
+            <strong className="block">{status.activeProviderKey}</strong>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4 space-y-1">
+            <span className="text-muted-foreground text-sm">{t("telemetry.syncSchedule", undefined, "Sync Schedule")}</span>
+            <strong className="block">
+              {t("telemetry.everySeconds", { value: status.syncIntervalSeconds }, `${status.syncIntervalSeconds}s`)}
+            </strong>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4 space-y-1">
+            <span className="text-muted-foreground text-sm">{t("telemetry.unresolvedQuarantine", undefined, "Unresolved Quarantine")}</span>
+            <strong className="block">{quality.unresolvedCount}</strong>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4 space-y-1">
+            <span className="text-muted-foreground text-sm">{t("telemetry.recentQualityEvents24h", undefined, "Recent Quality Events (24h)")}</span>
+            <strong className="block">{quality.recentCount}</strong>
+          </CardContent>
+        </Card>
       </section>
 
-      <section className="card">
-        <div className="card-header">
-          <h2>{t("telemetry.providerHealth", undefined, "Provider Health")}</h2>
-          <span>{t("telemetry.providersCount", { count: status.providers.length }, `${status.providers.length} provider(s)`)}</span>
-        </div>
-        <ul className="list-stack">
-          {status.providers.map((provider) => (
-            <li key={provider.key}>
-              <div>
-                <strong>
-                  {provider.key}
-                  {provider.active ? ` (${t("telemetry.active", undefined, "active")})` : ""}
-                </strong>
-                <div className="muted">
-                  {provider.kind} · {provider.adapterClass}
-                </div>
-                <div className="muted">
-                  {t("telemetry.latency", undefined, "latency")} {provider.health.latencyMs}ms · {t("telemetry.checked", undefined, "checked")} {new Date(provider.health.checkedAt).toLocaleString()}
-                </div>
-                {provider.health.detail ? <div className="muted">{provider.health.detail}</div> : null}
-              </div>
-              <StatusBadge status={provider.health.ok ? "HEALTHY" : "CRITICAL"} />
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="card">
-        <div className="card-header">
-          <h2>{t("telemetry.manualSync", undefined, "Manual Sync")}</h2>
-          <span>
-            {status.syncEnabled
-              ? t("telemetry.schedulerEnabled", undefined, "scheduler enabled")
-              : t("telemetry.schedulerDisabled", undefined, "scheduler disabled")}
-          </span>
-        </div>
-
-        {hasPermission("telemetry.write") ? (
-          <div className="row-actions">
-            {(["FULL", "DEVICES", "TELEMETRY", "METADATA"] as const).map((jobKind) => (
-              <button
-                key={jobKind}
-                type="button"
-                className="button"
-                disabled={Boolean(syncBusy)}
-                onClick={async () => {
-                  setSyncBusy(jobKind);
-                  try {
-                    await api.triggerTelemetrySync({
-                      providerKey: activeProvider?.key ?? status.activeProviderKey,
-                      jobKind,
-                    });
-                    await load();
-                  } finally {
-                    setSyncBusy(null);
-                  }
-                }}
-              >
-                {syncBusy === jobKind
-                  ? t("telemetry.runningJob", { jobKind }, `Running ${jobKind}…`)
-                  : t("telemetry.runJob", { jobKind }, `Run ${jobKind}`)}
-              </button>
-            ))}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle>{t("telemetry.providerHealth", undefined, "Provider Health")}</CardTitle>
+            <span>{t("telemetry.providersCount", { count: status.providers.length }, `${status.providers.length} provider(s)`)}</span>
           </div>
-        ) : (
-          <p className="muted">
-            {t("telemetry.readOnly", undefined, "You have read-only access to telemetry integration.")}
-          </p>
-        )}
-      </section>
+        </CardHeader>
+        <CardContent className="p-6">
+          <ul className="space-y-2">
+            {status.providers.map((provider) => (
+              <li key={provider.key}>
+                <div>
+                  <strong>
+                    {provider.key}
+                    {provider.active ? ` (${t("telemetry.active", undefined, "active")})` : ""}
+                  </strong>
+                  <div className="text-muted-foreground text-sm">
+                    {provider.kind} · {provider.adapterClass}
+                  </div>
+                  <div className="text-muted-foreground text-sm">
+                    {t("telemetry.latency", undefined, "latency")} {provider.health.latencyMs}ms · {t("telemetry.checked", undefined, "checked")} {new Date(provider.health.checkedAt).toLocaleString()}
+                  </div>
+                  {provider.health.detail ? <div className="text-muted-foreground text-sm">{provider.health.detail}</div> : null}
+                </div>
+                <StatusBadge status={provider.health.ok ? "HEALTHY" : "CRITICAL"} />
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
 
-      <section className="card">
-        <div className="card-header">
-          <h2>{t("telemetry.syncRuns", undefined, "Sync Runs")}</h2>
-          <span>{t("telemetry.recentCount", { count: runs.length }, `${runs.length} recent`)}</span>
-        </div>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>{t("telemetry.started", undefined, "Started")}</th>
-                <th>{t("telemetry.provider", undefined, "Provider")}</th>
-                <th>{t("telemetry.job", undefined, "Job")}</th>
-                <th>{t("dashboard.status", undefined, "Status")}</th>
-                <th>{t("telemetry.attempt", undefined, "Attempt")}</th>
-                <th>{t("telemetry.stats", undefined, "Stats")}</th>
-              </tr>
-            </thead>
-            <tbody>
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle>{t("telemetry.manualSync", undefined, "Manual Sync")}</CardTitle>
+            <span>
+              {status.syncEnabled
+                ? t("telemetry.schedulerEnabled", undefined, "scheduler enabled")
+                : t("telemetry.schedulerDisabled", undefined, "scheduler disabled")}
+            </span>
+          </div>
+        </CardHeader>
+        <CardContent className="p-6">
+          {hasPermission("telemetry.write") ? (
+            <div className="flex items-center gap-2">
+              {(["FULL", "DEVICES", "TELEMETRY", "METADATA"] as const).map((jobKind) => (
+                <Button
+                  key={jobKind}
+                  variant="outline"
+                  disabled={Boolean(syncBusy)}
+                  onClick={async () => {
+                    setSyncBusy(jobKind);
+                    try {
+                      await api.triggerTelemetrySync({
+                        providerKey: activeProvider?.key ?? status.activeProviderKey,
+                        jobKind,
+                      });
+                      await load();
+                    } finally {
+                      setSyncBusy(null);
+                    }
+                  }}
+                >
+                  {syncBusy === jobKind
+                    ? t("telemetry.runningJob", { jobKind }, `Running ${jobKind}…`)
+                    : t("telemetry.runJob", { jobKind }, `Run ${jobKind}`)}
+                </Button>
+              ))}
+            </div>
+          ) : (
+            <p className="text-muted-foreground text-sm">
+              {t("telemetry.readOnly", undefined, "You have read-only access to telemetry integration.")}
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle>{t("telemetry.syncRuns", undefined, "Sync Runs")}</CardTitle>
+            <span>{t("telemetry.recentCount", { count: runs.length }, `${runs.length} recent`)}</span>
+          </div>
+        </CardHeader>
+        <CardContent className="p-6">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("telemetry.started", undefined, "Started")}</TableHead>
+                <TableHead>{t("telemetry.provider", undefined, "Provider")}</TableHead>
+                <TableHead>{t("telemetry.job", undefined, "Job")}</TableHead>
+                <TableHead>{t("dashboard.status", undefined, "Status")}</TableHead>
+                <TableHead>{t("telemetry.attempt", undefined, "Attempt")}</TableHead>
+                <TableHead>{t("telemetry.stats", undefined, "Stats")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {runs.map((run) => (
-                <tr key={run.id}>
-                  <td>{new Date(run.startedAt).toLocaleString()}</td>
-                  <td>{run.providerKey}</td>
-                  <td>
+                <TableRow key={run.id}>
+                  <TableCell>{new Date(run.startedAt).toLocaleString()}</TableCell>
+                  <TableCell>{run.providerKey}</TableCell>
+                  <TableCell>
                     {run.jobKind} · {run.triggerType}
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     <StatusBadge status={run.status} />
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     {run.attempt}/{run.maxAttempts}
-                  </td>
-                  <td>
-                    <div className="muted">
+                  </TableCell>
+                  <TableCell>
+                    <div className="text-muted-foreground text-sm">
                       {run.status === "FAILED"
                         ? (run.errorTrace?.message as string | undefined) ??
                           t("telemetry.failed", undefined, "failed")
@@ -250,96 +271,102 @@ export default function TelemetryIntegrationPage() {
                             }`,
                           )}
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
               {runs.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="table-empty">
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center text-muted-foreground">
                     {t("telemetry.noSyncRuns", undefined, "No sync runs recorded yet.")}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : null}
-            </tbody>
-          </table>
-        </div>
-      </section>
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
-      <section className="two-col-grid">
-        <article className="card">
-          <div className="card-header">
-            <h2>{t("telemetry.checkpoints", undefined, "Checkpoints")}</h2>
-          </div>
-          <ul className="list-stack">
-            {status.checkpoints.map((checkpoint) => (
-              <li key={checkpoint.id}>
-                <div>
-                  <strong>{checkpoint.streamKind}</strong>
-                  <div className="muted">{t("telemetry.cursor", undefined, "cursor")}: {checkpoint.cursor ?? t("telemetry.none", undefined, "(none)")}</div>
-                  <div className="muted">
-                    {t("telemetry.synced", undefined, "synced")}: {checkpoint.lastSyncedAt ? new Date(checkpoint.lastSyncedAt).toLocaleString() : t("telemetry.never", undefined, "never")}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("telemetry.checkpoints", undefined, "Checkpoints")}</CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+            <ul className="space-y-2">
+              {status.checkpoints.map((checkpoint) => (
+                <li key={checkpoint.id}>
+                  <div>
+                    <strong>{checkpoint.streamKind}</strong>
+                    <div className="text-muted-foreground text-sm">{t("telemetry.cursor", undefined, "cursor")}: {checkpoint.cursor ?? t("telemetry.none", undefined, "(none)")}</div>
+                    <div className="text-muted-foreground text-sm">
+                      {t("telemetry.synced", undefined, "synced")}: {checkpoint.lastSyncedAt ? new Date(checkpoint.lastSyncedAt).toLocaleString() : t("telemetry.never", undefined, "never")}
+                    </div>
                   </div>
-                </div>
-              </li>
-            ))}
-            {status.checkpoints.length === 0 ? <li className="muted">{t("telemetry.noCheckpoints", undefined, "No checkpoints yet.")}</li> : null}
-          </ul>
-        </article>
+                </li>
+              ))}
+              {status.checkpoints.length === 0 ? <li className="text-muted-foreground text-sm">{t("telemetry.noCheckpoints", undefined, "No checkpoints yet.")}</li> : null}
+            </ul>
+          </CardContent>
+        </Card>
 
-        <article className="card">
-          <div className="card-header">
-            <h2>{t("telemetry.qualityByReason24h", undefined, "Quality by Reason (24h)")}</h2>
-          </div>
-          <ul className="list-stack">
-            {quality.byReason.map((reason) => (
-              <li key={reason.reasonCode}>
-                <span>{reason.reasonCode}</span>
-                <strong>{reason.count}</strong>
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("telemetry.qualityByReason24h", undefined, "Quality by Reason (24h)")}</CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+            <ul className="space-y-2">
+              {quality.byReason.map((reason) => (
+                <li key={reason.reasonCode} className="flex items-center justify-between">
+                  <span>{reason.reasonCode}</span>
+                  <strong>{reason.count}</strong>
+                </li>
+              ))}
+              {quality.byReason.length === 0 ? <li className="text-muted-foreground text-sm">{t("telemetry.noQualityIssues24h", undefined, "No quality issues in last 24h.")}</li> : null}
+              <li className="flex items-center justify-between">
+                <span>{t("telemetry.duplicateConflicts24h", undefined, "Duplicate conflicts (24h)")}</span>
+                <strong>{quality.duplicateConflictsLast24h}</strong>
               </li>
-            ))}
-            {quality.byReason.length === 0 ? <li className="muted">{t("telemetry.noQualityIssues24h", undefined, "No quality issues in last 24h.")}</li> : null}
-            <li>
-              <span>{t("telemetry.duplicateConflicts24h", undefined, "Duplicate conflicts (24h)")}</span>
-              <strong>{quality.duplicateConflictsLast24h}</strong>
-            </li>
-          </ul>
-        </article>
+            </ul>
+          </CardContent>
+        </Card>
       </section>
 
-      <section className="card">
-        <div className="card-header">
-          <h2>{t("telemetry.quarantineReview", undefined, "Quarantine Review")}</h2>
-          <span>{t("telemetry.unresolvedCount", { count: quarantine.length }, `${quarantine.length} unresolved`)}</span>
-        </div>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>{t("crm.clients.created", undefined, "Created")}</th>
-                <th>{t("telemetry.provider", undefined, "Provider")}</th>
-                <th>{t("telemetry.reason", undefined, "Reason")}</th>
-                <th>{t("telemetry.details", undefined, "Details")}</th>
-                <th>{t("dashboard.action", undefined, "Action")}</th>
-              </tr>
-            </thead>
-            <tbody>
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle>{t("telemetry.quarantineReview", undefined, "Quarantine Review")}</CardTitle>
+            <span>{t("telemetry.unresolvedCount", { count: quarantine.length }, `${quarantine.length} unresolved`)}</span>
+          </div>
+        </CardHeader>
+        <CardContent className="p-6">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("crm.clients.created", undefined, "Created")}</TableHead>
+                <TableHead>{t("telemetry.provider", undefined, "Provider")}</TableHead>
+                <TableHead>{t("telemetry.reason", undefined, "Reason")}</TableHead>
+                <TableHead>{t("telemetry.details", undefined, "Details")}</TableHead>
+                <TableHead>{t("dashboard.action", undefined, "Action")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {quarantine.map((record) => (
-                <tr key={record.id}>
-                  <td>{new Date(record.createdAt).toLocaleString()}</td>
-                  <td>{record.providerKey}</td>
-                  <td>
+                <TableRow key={record.id}>
+                  <TableCell>{new Date(record.createdAt).toLocaleString()}</TableCell>
+                  <TableCell>{record.providerKey}</TableCell>
+                  <TableCell>
                     <strong>{record.reasonCode}</strong>
-                    <div className="muted">{record.streamKind}</div>
-                  </td>
-                  <td>
+                    <div className="text-muted-foreground text-sm">{record.streamKind}</div>
+                  </TableCell>
+                  <TableCell>
                     <div>{record.reasonMessage}</div>
-                    {record.dedupeKey ? <div className="muted">{record.dedupeKey}</div> : null}
-                  </td>
-                  <td>
+                    {record.dedupeKey ? <div className="text-muted-foreground text-sm">{record.dedupeKey}</div> : null}
+                  </TableCell>
+                  <TableCell>
                     {hasPermission("telemetry.write") ? (
-                      <button
-                        type="button"
-                        className="button small"
+                      <Button
+                        variant="outline"
+                        size="sm"
                         disabled={resolveBusy === record.id}
                         onClick={async () => {
                           setResolveBusy(record.id);
@@ -357,24 +384,24 @@ export default function TelemetryIntegrationPage() {
                         {resolveBusy === record.id
                           ? t("telemetry.resolving", undefined, "Resolving…")
                           : t("telemetry.resolve", undefined, "Resolve")}
-                      </button>
+                      </Button>
                     ) : (
                       <span>{t("app.notAvailable")}</span>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
               {quarantine.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="table-empty">
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center text-muted-foreground">
                     {t("telemetry.noUnresolvedQuarantine", undefined, "No unresolved quarantine items.")}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : null}
-            </tbody>
-          </table>
-        </div>
-      </section>
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
     </div>
   );
 }

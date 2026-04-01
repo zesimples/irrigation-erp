@@ -2,8 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ModuleHeader } from "@/components/ui/module-header";
-import { ErrorState, LoadingState } from "@/components/ui/states";
+import { ErrorState, KpiSkeleton } from "@/components/ui/states";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, apiRequest } from "@/lib/api-client";
 import {
   Customer,
@@ -20,6 +23,8 @@ import {
 import { toNumber, toCurrency } from "@/lib/utils";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useI18n } from "@/components/providers/i18n-provider";
+import { RefreshCw } from "lucide-react";
+import { WorkOrderStatusChart, DeviceHealthChart, OrderStatusChart } from "@/components/charts/dashboard-charts";
 
 interface DashboardData {
   customers: Customer[];
@@ -152,11 +157,11 @@ export default function DashboardPage() {
     ];
   }, [data, irrigationSnapshot, kpiSnapshot, t]);
 
-  if (loading) return <LoadingState label={t("dashboard.loading", undefined, "Loading dashboard KPIs and alerts…")} />;
+  if (loading) return <KpiSkeleton count={11} />;
   if (error) return <ErrorState error={error} onRetry={() => void load()} />;
 
   return (
-    <div className="page-grid">
+    <div className="space-y-6">
       <ModuleHeader
         title={t("dashboard.title")}
         subtitle={
@@ -165,103 +170,125 @@ export default function DashboardPage() {
             : t("dashboard.subtitle")
         }
         actions={
-          <button type="button" className="button ghost" onClick={() => void load()}>
+          <Button variant="ghost" onClick={() => void load()}>
+            <RefreshCw className="h-4 w-4" />
             {t("app.refresh")}
-          </button>
+          </Button>
         }
       />
 
-      <section className="kpi-grid">
+      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
         {kpis.map((kpi) => (
-          <article key={kpi.label} className="card kpi-card">
-            <span>{kpi.label}</span>
-            <strong>{kpi.value}</strong>
-          </article>
+          <Card key={kpi.label}>
+            <CardContent className="p-4">
+              <span className="text-sm text-muted-foreground">{kpi.label}</span>
+              <strong className="block text-xl">{kpi.value}</strong>
+            </CardContent>
+          </Card>
         ))}
       </section>
 
-      <section className="two-col-grid">
-        <article className="card">
-          <div className="card-header">
-            <h2>{t("dashboard.reliabilitySnapshot", undefined, "Irrigation reliability snapshot")}</h2>
-          </div>
-          <ul className="list-stack">
-            <li>
-              <span>{t("dashboard.healthyDevices", undefined, "Healthy devices")}</span>
-              <strong>{irrigationSnapshot?.activeDevicesHealthy ?? "—"}</strong>
-            </li>
-            <li>
-              <span>{t("dashboard.warningDevices", undefined, "Warning devices")}</span>
-              <strong>{irrigationSnapshot?.activeDevicesWarning ?? "—"}</strong>
-            </li>
-            <li>
-              <span>{t("dashboard.criticalDevices", undefined, "Critical devices")}</span>
-              <strong>{irrigationSnapshot?.activeDevicesCritical ?? "—"}</strong>
-            </li>
-            <li>
-              <span>{t("dashboard.staleTelemetryDevices", undefined, "Stale telemetry devices")}</span>
-              <strong>{irrigationSnapshot?.staleDevices ?? "—"}</strong>
-            </li>
-          </ul>
-        </article>
-
-        <article className="card">
-          <div className="card-header">
-            <h2>{t("dashboard.mttrRepeatFailures", undefined, "MTTR and repeat failures")}</h2>
-          </div>
-          <ul className="list-stack">
-            {Object.entries(irrigationSnapshot?.mttrByEquipmentType ?? {}).map(([equipmentType, mttr]) => (
-              <li key={`mttr-${equipmentType}`}>
-                <span>{equipmentType} · MTTR</span>
-                <strong>{mttr}h</strong>
-              </li>
-            ))}
-            {Object.entries(irrigationSnapshot?.repeatFailuresByModel ?? {}).map(([model, count]) => (
-              <li key={`repeat-${model}`}>
-                <span>{model} · {t("dashboard.repeatFailures", undefined, "repeat failures")}</span>
-                <strong>{count}</strong>
-              </li>
-            ))}
-            {Object.keys(irrigationSnapshot?.repeatFailuresByModel ?? {}).length === 0 &&
-            Object.keys(irrigationSnapshot?.mttrByEquipmentType ?? {}).length === 0 ? (
-              <li className="muted">{t("dashboard.noMttrSignals", undefined, "No MTTR or repeat-failure signals yet.")}</li>
-            ) : null}
-          </ul>
-        </article>
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <WorkOrderStatusChart
+          workOrders={data.workOrders}
+          title={t("dashboard.workOrdersByStatus", undefined, "Work Orders by Status")}
+        />
+        <DeviceHealthChart
+          snapshot={irrigationSnapshot}
+          title={t("dashboard.deviceHealth", undefined, "Device Health")}
+        />
+        <OrderStatusChart
+          orders={data.orders}
+          title={t("dashboard.salesOrdersByStatus", undefined, "Sales Orders by Status")}
+        />
       </section>
 
-      <section className="card">
-        <div className="card-header">
-          <h2>{t("dashboard.lowStockAlerts")}</h2>
-          <span>{t("dashboard.activeCount", { count: data.alerts.length }, `${data.alerts.length} active`)}</span>
-        </div>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>{t("dashboard.product", undefined, "Product")}</th>
-                <th>{t("dashboard.location", undefined, "Location")}</th>
-                <th>{t("dashboard.available", undefined, "Available")}</th>
-                <th>{t("dashboard.threshold", undefined, "Threshold")}</th>
-                <th>{t("dashboard.status", undefined, "Status")}</th>
-                <th>{t("dashboard.action", undefined, "Action")}</th>
-              </tr>
-            </thead>
-            <tbody>
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("dashboard.reliabilitySnapshot", undefined, "Irrigation reliability snapshot")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="space-y-2">
+              <li className="flex items-center justify-between">
+                <span>{t("dashboard.healthyDevices", undefined, "Healthy devices")}</span>
+                <strong>{irrigationSnapshot?.activeDevicesHealthy ?? "—"}</strong>
+              </li>
+              <li className="flex items-center justify-between">
+                <span>{t("dashboard.warningDevices", undefined, "Warning devices")}</span>
+                <strong>{irrigationSnapshot?.activeDevicesWarning ?? "—"}</strong>
+              </li>
+              <li className="flex items-center justify-between">
+                <span>{t("dashboard.criticalDevices", undefined, "Critical devices")}</span>
+                <strong>{irrigationSnapshot?.activeDevicesCritical ?? "—"}</strong>
+              </li>
+              <li className="flex items-center justify-between">
+                <span>{t("dashboard.staleTelemetryDevices", undefined, "Stale telemetry devices")}</span>
+                <strong>{irrigationSnapshot?.staleDevices ?? "—"}</strong>
+              </li>
+            </ul>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("dashboard.mttrRepeatFailures", undefined, "MTTR and repeat failures")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="space-y-2">
+              {Object.entries(irrigationSnapshot?.mttrByEquipmentType ?? {}).map(([equipmentType, mttr]) => (
+                <li key={`mttr-${equipmentType}`} className="flex items-center justify-between">
+                  <span>{equipmentType} · MTTR</span>
+                  <strong>{mttr}h</strong>
+                </li>
+              ))}
+              {Object.entries(irrigationSnapshot?.repeatFailuresByModel ?? {}).map(([model, count]) => (
+                <li key={`repeat-${model}`} className="flex items-center justify-between">
+                  <span>{model} · {t("dashboard.repeatFailures", undefined, "repeat failures")}</span>
+                  <strong>{count}</strong>
+                </li>
+              ))}
+              {Object.keys(irrigationSnapshot?.repeatFailuresByModel ?? {}).length === 0 &&
+              Object.keys(irrigationSnapshot?.mttrByEquipmentType ?? {}).length === 0 ? (
+                <li className="text-muted-foreground">{t("dashboard.noMttrSignals", undefined, "No MTTR or repeat-failure signals yet.")}</li>
+              ) : null}
+            </ul>
+          </CardContent>
+        </Card>
+      </section>
+
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardTitle>{t("dashboard.lowStockAlerts")}</CardTitle>
+          <span className="text-sm text-muted-foreground">{t("dashboard.activeCount", { count: data.alerts.length }, `${data.alerts.length} active`)}</span>
+        </CardHeader>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("dashboard.product", undefined, "Product")}</TableHead>
+                <TableHead>{t("dashboard.location", undefined, "Location")}</TableHead>
+                <TableHead>{t("dashboard.available", undefined, "Available")}</TableHead>
+                <TableHead>{t("dashboard.threshold", undefined, "Threshold")}</TableHead>
+                <TableHead>{t("dashboard.status", undefined, "Status")}</TableHead>
+                <TableHead>{t("dashboard.action", undefined, "Action")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {data.alerts.map((alert) => (
-                <tr key={alert.id}>
-                  <td>{alert.product?.name ?? alert.productId}</td>
-                  <td>{alert.location?.name ?? alert.locationId}</td>
-                  <td>{alert.availableQuantity}</td>
-                  <td>{alert.threshold}</td>
-                  <td>
+                <TableRow key={alert.id}>
+                  <TableCell>{alert.product?.name ?? alert.productId}</TableCell>
+                  <TableCell>{alert.location?.name ?? alert.locationId}</TableCell>
+                  <TableCell>{alert.availableQuantity}</TableCell>
+                  <TableCell>{alert.threshold}</TableCell>
+                  <TableCell>
                     <StatusBadge status={alert.status} />
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     {hasPermission("inventory.alerts.ack") && alert.status === "OPEN" ? (
-                      <button
-                        type="button"
-                        className="button small"
+                      <Button
+                        variant="outline"
+                        size="sm"
                         disabled={busyAlertId === alert.id}
                         onClick={async () => {
                           setBusyAlertId(alert.id);
@@ -279,91 +306,97 @@ export default function DashboardPage() {
                         {busyAlertId === alert.id
                           ? t("app.saving")
                           : t("dashboard.acknowledge", undefined, "Acknowledge")}
-                      </button>
+                      </Button>
                     ) : (
                       <span>—</span>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
               {data.alerts.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="table-empty">
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center text-muted-foreground">
                     {t("dashboard.noLowStockAlerts")}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : null}
-            </tbody>
-          </table>
-        </div>
-      </section>
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
-      <section className="card">
-        <div className="card-header">
-          <h2>{t("dashboard.asyncJobs", undefined, "Async jobs")}</h2>
-          <span>{t("dashboard.recentCount", { count: jobs.length }, `${jobs.length} recent`)}</span>
-        </div>
-        <ul className="list-stack">
-          {jobs.map((job) => (
-            <li key={job.id}>
-              <strong>{job.type}</strong>
-              <div className="muted">
-                {job.status} · {job.id.slice(0, 8)}
-              </div>
-            </li>
-          ))}
-          {jobs.length === 0 ? <li className="muted">{t("dashboard.noJobsYet", undefined, "No jobs yet.")}</li> : null}
-        </ul>
-      </section>
-
-      <section className="two-col-grid">
-        <article className="card">
-          <div className="card-header">
-            <h2>{t("dashboard.fulfilmentPipeline", undefined, "Fulfilment pipeline")}</h2>
-          </div>
-          <ul className="list-stack">
-            <li>
-              <span>{t("dashboard.salesOrdersReserved", undefined, "Sales orders reserved")}</span>
-              <strong>{data.orders.filter((order) => order.status === "RESERVED").length}</strong>
-            </li>
-            <li>
-              <span>{t("dashboard.installationsInProgress", undefined, "Installations in progress")}</span>
-              <strong>
-                {
-                  data.workOrders.filter(
-                    (workOrder) =>
-                      workOrder.type === "INSTALLATION" &&
-                      ["ASSIGNED", "IN_PROGRESS"].includes(workOrder.status),
-                  ).length
-                }
-              </strong>
-            </li>
-            <li>
-              <span>{t("dashboard.purchaseOrdersPartiallyReceived", undefined, "Purchase orders partially received")}</span>
-              <strong>
-                {
-                  data.purchaseOrders.filter(
-                    (purchaseOrder) => purchaseOrder.status === "PARTIALLY_RECEIVED",
-                  ).length
-                }
-              </strong>
-            </li>
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardTitle>{t("dashboard.asyncJobs", undefined, "Async jobs")}</CardTitle>
+          <span className="text-sm text-muted-foreground">{t("dashboard.recentCount", { count: jobs.length }, `${jobs.length} recent`)}</span>
+        </CardHeader>
+        <CardContent>
+          <ul className="space-y-2">
+            {jobs.map((job) => (
+              <li key={job.id}>
+                <strong>{job.type}</strong>
+                <div className="text-muted-foreground">
+                  {job.status} · {job.id.slice(0, 8)}
+                </div>
+              </li>
+            ))}
+            {jobs.length === 0 ? <li className="text-muted-foreground">{t("dashboard.noJobsYet", undefined, "No jobs yet.")}</li> : null}
           </ul>
-        </article>
+        </CardContent>
+      </Card>
 
-        <article className="card">
-          <div className="card-header">
-            <h2>{t("dashboard.seededDemoPath", undefined, "Seeded demo path")}</h2>
-          </div>
-          <ol className="list-stack ordered">
-            <li>{t("dashboard.demoStep1", undefined, "Log in as admin (password: ChangeMe123!).")}</li>
-            <li>{t("dashboard.demoStep2", undefined, "Open CRM and inspect seeded customer CUST-AGRO-LIS-001.")}</li>
-            <li>{t("dashboard.demoStep3", undefined, "Create a quotation in Sales and convert it to a sales order.")}</li>
-            <li>{t("dashboard.demoStep4", undefined, "Reserve stock from Sales Order detail.")}</li>
-            <li>{t("dashboard.demoStep5", undefined, "Assign + start installation work order, then complete installation.")}</li>
-            <li>{t("dashboard.demoStep6", undefined, "Validate resulting asset timeline in Installed Assets.")}</li>
-          </ol>
-        </article>
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("dashboard.fulfilmentPipeline", undefined, "Fulfilment pipeline")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="space-y-2">
+              <li className="flex items-center justify-between">
+                <span>{t("dashboard.salesOrdersReserved", undefined, "Sales orders reserved")}</span>
+                <strong>{data.orders.filter((order) => order.status === "RESERVED").length}</strong>
+              </li>
+              <li className="flex items-center justify-between">
+                <span>{t("dashboard.installationsInProgress", undefined, "Installations in progress")}</span>
+                <strong>
+                  {
+                    data.workOrders.filter(
+                      (workOrder) =>
+                        workOrder.type === "INSTALLATION" &&
+                        ["ASSIGNED", "IN_PROGRESS"].includes(workOrder.status),
+                    ).length
+                  }
+                </strong>
+              </li>
+              <li className="flex items-center justify-between">
+                <span>{t("dashboard.purchaseOrdersPartiallyReceived", undefined, "Purchase orders partially received")}</span>
+                <strong>
+                  {
+                    data.purchaseOrders.filter(
+                      (purchaseOrder) => purchaseOrder.status === "PARTIALLY_RECEIVED",
+                    ).length
+                  }
+                </strong>
+              </li>
+            </ul>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("dashboard.seededDemoPath", undefined, "Seeded demo path")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ol className="space-y-2 list-decimal list-inside">
+              <li>{t("dashboard.demoStep1", undefined, "Log in as admin (password: ChangeMe123!).")}</li>
+              <li>{t("dashboard.demoStep2", undefined, "Open CRM and inspect seeded customer CUST-AGRO-LIS-001.")}</li>
+              <li>{t("dashboard.demoStep3", undefined, "Create a quotation in Sales and convert it to a sales order.")}</li>
+              <li>{t("dashboard.demoStep4", undefined, "Reserve stock from Sales Order detail.")}</li>
+              <li>{t("dashboard.demoStep5", undefined, "Assign + start installation work order, then complete installation.")}</li>
+              <li>{t("dashboard.demoStep6", undefined, "Validate resulting asset timeline in Installed Assets.")}</li>
+            </ol>
+          </CardContent>
+        </Card>
       </section>
     </div>
   );

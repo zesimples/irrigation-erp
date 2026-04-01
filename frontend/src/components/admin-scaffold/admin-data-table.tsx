@@ -1,6 +1,16 @@
 "use client";
 
 import { useI18n } from "@/components/providers/i18n-provider";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 export interface AdminDataTableColumn<T> {
   key: string;
@@ -27,37 +37,42 @@ export function AdminDataTable<T>({
   const { t } = useI18n();
 
   return (
-    <div className="table-wrap admin-table-wrap" data-compact={compact ? "true" : "false"}>
-      <table className="admin-table">
-        <thead>
-          <tr>
-            {columns.map((column) => (
-              <th key={column.key} className={column.className}>
-                {column.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.length === 0 ? (
-            <tr>
-              <td className="table-empty" colSpan={columns.length}>
-                {emptyState ?? t("adminScaffold.noRecords", undefined, "No records found")}
-              </td>
-            </tr>
-          ) : (
-            rows.map((row) => (
-              <tr key={rowKey(row)}>
-                {columns.map((column) => (
-                  <td key={`${rowKey(row)}-${column.key}`} className={column.className}>
-                    {column.render(row)}
-                  </td>
-                ))}
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    </div>
+    <Card>
+      <CardContent className="p-0">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {columns.map((column) => (
+                <TableHead key={column.key} className={column.className}>
+                  {column.label}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.length === 0 ? (
+              <TableRow>
+                <TableCell className="text-center text-muted-foreground" colSpan={columns.length}>
+                  {emptyState ?? t("adminScaffold.noRecords", undefined, "No records found")}
+                </TableCell>
+              </TableRow>
+            ) : (
+              rows.map((row) => (
+                <TableRow key={rowKey(row)}>
+                  {columns.map((column) => (
+                    <TableCell
+                      key={`${rowKey(row)}-${column.key}`}
+                      className={cn(column.className, compact && "py-1.5")}
+                    >
+                      {column.render(row)}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
   );
 }

@@ -10,6 +10,10 @@ import { AdminRecordForm } from "@/components/admin-scaffold/admin-record-form";
 import { usePersistedAdminFilters } from "@/components/admin-scaffold/use-persisted-admin-filters";
 import { ModuleHeader } from "@/components/ui/module-header";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api-client";
 import { DomainFilter } from "@/lib/types";
 
@@ -104,7 +108,7 @@ export default function AdminDomainFiltersPage() {
         render: (row) => (
           <div>
             <strong>{row.name}</strong>
-            <div className="muted">{row.entityType}</div>
+            <div className="text-muted-foreground text-sm">{row.entityType}</div>
           </div>
         ),
       },
@@ -132,10 +136,10 @@ export default function AdminDomainFiltersPage() {
         key: "actions",
         label: "Actions",
         render: (row) => (
-          <div className="row-actions compact">
-            <button
-              type="button"
-              className="button small"
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
               onClick={async () => {
                 await api.updateAdminScaffoldRecord("domain-filters", row.id, {
                   isDefault: !row.isDefault,
@@ -144,7 +148,7 @@ export default function AdminDomainFiltersPage() {
               }}
             >
               {row.isDefault ? "Unset default" : "Set default"}
-            </button>
+            </Button>
           </div>
         ),
       },
@@ -153,35 +157,41 @@ export default function AdminDomainFiltersPage() {
   );
 
   return (
-    <div className="page-grid">
+    <div className="space-y-6">
       <ModuleHeader
         title="Admin · Domain Filters"
         subtitle="Validated DSL filters with permission and scope safeguards"
       />
 
-      <div className="card">
-        <AdminActionBar
-          query={String(filters.q ?? "")}
-          onQueryChange={(value) => setFilters((prev) => ({ ...prev, q: value }))}
-          status={String(filters.status ?? "ALL")}
-          statuses={statuses}
-          onStatusChange={(value) => setFilters((prev) => ({ ...prev, status: value }))}
-          compact={Boolean(filters.compact)}
-          onCompactToggle={() => setFilters((prev) => ({ ...prev, compact: !prev.compact }))}
-          onResetFilters={reset}
-          rightSlot={<small>{loading ? "Loading..." : `${records.length} filter(s)`}</small>}
-        />
+      <Card>
+        <CardContent className="p-6">
+          <AdminActionBar
+            query={String(filters.q ?? "")}
+            onQueryChange={(value) => setFilters((prev) => ({ ...prev, q: value }))}
+            status={String(filters.status ?? "ALL")}
+            statuses={statuses}
+            onStatusChange={(value) => setFilters((prev) => ({ ...prev, status: value }))}
+            compact={Boolean(filters.compact)}
+            onCompactToggle={() => setFilters((prev) => ({ ...prev, compact: !prev.compact }))}
+            onResetFilters={reset}
+            rightSlot={<small>{loading ? "Loading..." : `${records.length} filter(s)`}</small>}
+          />
 
-        {error ? <div className="state-card error">{error}</div> : null}
+          {error ? (
+            <Card className="border-destructive/50 bg-destructive/5 mt-3">
+              <CardContent className="p-4 text-destructive">{error}</CardContent>
+            </Card>
+          ) : null}
 
-        <AdminDataTable
-          columns={columns}
-          rows={records}
-          rowKey={(row) => row.id}
-          compact={Boolean(filters.compact)}
-          emptyState="No domain filters found"
-        />
-      </div>
+          <AdminDataTable
+            columns={columns}
+            rows={records}
+            rowKey={(row) => row.id}
+            compact={Boolean(filters.compact)}
+            emptyState="No domain filters found"
+          />
+        </CardContent>
+      </Card>
 
       <AdminRecordForm
         title="Create Domain Filter"
@@ -228,33 +238,34 @@ export default function AdminDomainFiltersPage() {
           }
         }}
       >
-        <label>
-          Module key
-          <input
+        <label className="space-y-1">
+          <span className="text-sm font-medium">Module key</span>
+          <Input
             value={form.moduleKey}
             onChange={(event) => setForm((prev) => ({ ...prev, moduleKey: event.target.value }))}
             required
           />
         </label>
-        <label>
-          Entity type
-          <input
+        <label className="space-y-1">
+          <span className="text-sm font-medium">Entity type</span>
+          <Input
             value={form.entityType}
             onChange={(event) => setForm((prev) => ({ ...prev, entityType: event.target.value }))}
             required
           />
         </label>
-        <label>
-          Name
-          <input
+        <label className="space-y-1">
+          <span className="text-sm font-medium">Name</span>
+          <Input
             value={form.name}
             onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
             required
           />
         </label>
-        <label>
-          Scope
+        <label className="space-y-1">
+          <span className="text-sm font-medium">Scope</span>
           <select
+            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
             value={form.scope}
             onChange={(event) =>
               setForm((prev) => ({ ...prev, scope: event.target.value as "USER" | "GLOBAL" }))
@@ -264,25 +275,25 @@ export default function AdminDomainFiltersPage() {
             <option value="GLOBAL">GLOBAL</option>
           </select>
         </label>
-        <label className="full-row">
-          Description
-          <textarea
+        <label className="sm:col-span-2 space-y-1">
+          <span className="text-sm font-medium">Description</span>
+          <Textarea
             rows={2}
             value={form.description}
             onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
           />
         </label>
-        <label className="full-row">
-          <span>Default filter</span>
+        <label className="sm:col-span-2 space-y-1">
+          <span className="text-sm font-medium">Default filter</span>
           <input
             type="checkbox"
             checked={form.isDefault}
             onChange={(event) => setForm((prev) => ({ ...prev, isDefault: event.target.checked }))}
           />
         </label>
-        <label className="full-row">
-          Definition JSON
-          <textarea
+        <label className="sm:col-span-2 space-y-1">
+          <span className="text-sm font-medium">Definition JSON</span>
+          <Textarea
             rows={10}
             value={form.definitionJson}
             onChange={(event) =>

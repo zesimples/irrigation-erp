@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Upload, FileCheck } from "lucide-react";
 import { ModuleHeader } from "@/components/ui/module-header";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api-client";
 import {
   OfficeInteropAdapter,
@@ -33,133 +37,150 @@ export default function AdminInteroperabilityPage() {
   const rows = () => JSON.parse(payload) as Record<string, unknown>[];
 
   return (
-    <div className="page-grid">
+    <div className="space-y-6">
       <ModuleHeader
         title="Admin · Interoperability Adapters"
         subtitle="Dry-run import/export integrity checks for optional office data ingestion"
       />
 
-      <div className="card form-grid">
-        <label>
-          Dataset
-          <select value={selectedDataset} onChange={(event) => setSelectedDataset(event.target.value)}>
-            {adapters.map((adapter) => (
-              <option key={adapter.key} value={adapter.key}>
-                {adapter.label}
-              </option>
-            ))}
-          </select>
-        </label>
+      <Card>
+        <CardContent className="p-6">
+          <div className="space-y-4">
+            <label className="space-y-1">
+              <span className="text-sm font-medium">Dataset</span>
+              <select
+                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
+                value={selectedDataset}
+                onChange={(event) => setSelectedDataset(event.target.value)}
+              >
+                {adapters.map((adapter) => (
+                  <option key={adapter.key} value={adapter.key}>
+                    {adapter.label}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-        <label>
-          Payload JSON array
-          <textarea rows={14} value={payload} onChange={(event) => setPayload(event.target.value)} />
-        </label>
+            <label className="space-y-1">
+              <span className="text-sm font-medium">Payload JSON array</span>
+              <Textarea rows={14} value={payload} onChange={(event) => setPayload(event.target.value)} />
+            </label>
 
-        <div className="row-actions">
-          <button
-            type="button"
-            className="button"
-            disabled={!selectedDataset || loading}
-            onClick={async () => {
-              setLoading(true);
-              setError(undefined);
-              try {
-                const result = await api.validateInteroperabilityImport(selectedDataset, rows());
-                setValidation(result);
-                setImportResult(undefined);
-              } catch (err) {
-                setError(err instanceof Error ? err.message : "Validation failed");
-              } finally {
-                setLoading(false);
-              }
-            }}
-          >
-            Validate dry-run
-          </button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                disabled={!selectedDataset || loading}
+                onClick={async () => {
+                  setLoading(true);
+                  setError(undefined);
+                  try {
+                    const result = await api.validateInteroperabilityImport(selectedDataset, rows());
+                    setValidation(result);
+                    setImportResult(undefined);
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : "Validation failed");
+                  } finally {
+                    setLoading(false);
+                  }
+                }}
+              >
+                <FileCheck className="mr-2 h-4 w-4" />
+                Validate dry-run
+              </Button>
 
-          <button
-            type="button"
-            className="button primary"
-            disabled={!selectedDataset || loading}
-            onClick={async () => {
-              setLoading(true);
-              setError(undefined);
-              try {
-                const result = await api.importInteroperabilityDataset(selectedDataset, rows(), true);
-                setImportResult(result);
-                setValidation(result.validation);
-              } catch (err) {
-                setError(err instanceof Error ? err.message : "Import dry-run failed");
-              } finally {
-                setLoading(false);
-              }
-            }}
-          >
-            Run import dry-run
-          </button>
-        </div>
+              <Button
+                disabled={!selectedDataset || loading}
+                onClick={async () => {
+                  setLoading(true);
+                  setError(undefined);
+                  try {
+                    const result = await api.importInteroperabilityDataset(selectedDataset, rows(), true);
+                    setImportResult(result);
+                    setValidation(result.validation);
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : "Import dry-run failed");
+                  } finally {
+                    setLoading(false);
+                  }
+                }}
+              >
+                <Upload className="mr-2 h-4 w-4" />
+                Run import dry-run
+              </Button>
+            </div>
 
-        {error ? <div className="state-card error">{error}</div> : null}
-      </div>
+            {error ? (
+              <Card className="border-destructive/50 bg-destructive/5">
+                <CardContent className="p-4 text-destructive">{error}</CardContent>
+              </Card>
+            ) : null}
+          </div>
+        </CardContent>
+      </Card>
 
       {validation ? (
-        <div className="card">
-          <div className="card-header">
-            <h2>Validation result</h2>
-            <span>
-              rows {validation.stats.rowsReceived} · errors {validation.stats.errorCount} · warnings{" "}
-              {validation.stats.warningCount}
-            </span>
-          </div>
-          <ul className="list-stack">
-            {validation.issues.length === 0 ? (
-              <li className="list-row">No validation issues detected.</li>
-            ) : (
-              validation.issues.map((issue, index) => (
-                <li key={`${issue.code}-${index}`} className="list-row">
-                  <strong>
-                    {issue.severity.toUpperCase()} · {issue.code}
-                  </strong>
-                  <span>
-                    row {issue.row} {issue.field ? `(${issue.field})` : ""}
-                  </span>
-                  <small>{issue.message}</small>
-                </li>
-              ))
-            )}
-          </ul>
-        </div>
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle>Validation result</CardTitle>
+              <span>
+                rows {validation.stats.rowsReceived} · errors {validation.stats.errorCount} · warnings{" "}
+                {validation.stats.warningCount}
+              </span>
+            </div>
+          </CardHeader>
+          <CardContent className="p-6">
+            <ul className="space-y-2">
+              {validation.issues.length === 0 ? (
+                <li className="rounded-lg border p-3 space-y-1">No validation issues detected.</li>
+              ) : (
+                validation.issues.map((issue, index) => (
+                  <li key={`${issue.code}-${index}`} className="rounded-lg border p-3 space-y-1">
+                    <strong>
+                      {issue.severity.toUpperCase()} · {issue.code}
+                    </strong>
+                    <span>
+                      row {issue.row} {issue.field ? `(${issue.field})` : ""}
+                    </span>
+                    <small>{issue.message}</small>
+                  </li>
+                ))
+              )}
+            </ul>
+          </CardContent>
+        </Card>
       ) : null}
 
       {importResult ? (
-        <div className="card">
-          <div className="card-header">
-            <h2>Dry-run import summary</h2>
-          </div>
-          <ul className="detail-list">
-            <li>
-              <span>Accepted</span>
-              <strong>{importResult.accepted ? "Yes" : "No"}</strong>
-            </li>
-            <li>
-              <span>Processed</span>
-              <strong>{importResult.processed ?? 0}</strong>
-            </li>
-            <li>
-              <span>Created</span>
-              <strong>{importResult.created ?? 0}</strong>
-            </li>
-            <li>
-              <span>Updated</span>
-              <strong>{importResult.updated ?? 0}</strong>
-            </li>
-            <li>
-              <span>Skipped</span>
-              <strong>{importResult.skipped ?? 0}</strong>
-            </li>
-          </ul>
-        </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Dry-run import summary</CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+            <ul className="space-y-2">
+              <li className="flex items-center justify-between">
+                <span>Accepted</span>
+                <strong>{importResult.accepted ? "Yes" : "No"}</strong>
+              </li>
+              <li className="flex items-center justify-between">
+                <span>Processed</span>
+                <strong>{importResult.processed ?? 0}</strong>
+              </li>
+              <li className="flex items-center justify-between">
+                <span>Created</span>
+                <strong>{importResult.created ?? 0}</strong>
+              </li>
+              <li className="flex items-center justify-between">
+                <span>Updated</span>
+                <strong>{importResult.updated ?? 0}</strong>
+              </li>
+              <li className="flex items-center justify-between">
+                <span>Skipped</span>
+                <strong>{importResult.skipped ?? 0}</strong>
+              </li>
+            </ul>
+          </CardContent>
+        </Card>
       ) : null}
     </div>
   );

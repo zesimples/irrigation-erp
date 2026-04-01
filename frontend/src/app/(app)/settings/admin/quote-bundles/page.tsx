@@ -10,6 +10,10 @@ import { AdminRecordForm } from "@/components/admin-scaffold/admin-record-form";
 import { usePersistedAdminFilters } from "@/components/admin-scaffold/use-persisted-admin-filters";
 import { ModuleHeader } from "@/components/ui/module-header";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api-client";
 import { QuoteBundleTemplate } from "@/lib/types";
 
@@ -125,10 +129,10 @@ export default function AdminQuoteBundlesPage() {
         key: "actions",
         label: "Actions",
         render: (row) => (
-          <div className="row-actions compact">
-            <button
-              type="button"
-              className="button small"
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
               onClick={async () => {
                 await api.updateAdminScaffoldRecord("quote-bundle-templates", row.id, {
                   active: (row as { active?: boolean }).active === false,
@@ -137,10 +141,10 @@ export default function AdminQuoteBundlesPage() {
               }}
             >
               {(row as { active?: boolean }).active === false ? "Activate" : "Deactivate"}
-            </button>
-            <button
-              type="button"
-              className="button small"
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => {
                 setForm((prev) => ({
                   ...prev,
@@ -160,7 +164,7 @@ export default function AdminQuoteBundlesPage() {
               }}
             >
               Load lines
-            </button>
+            </Button>
           </div>
         ),
       },
@@ -177,35 +181,41 @@ export default function AdminQuoteBundlesPage() {
   );
 
   return (
-    <div className="page-grid">
+    <div className="space-y-6">
       <ModuleHeader
         title="Admin · Quote Bundle Templates"
         subtitle="Reusable sales templates migrated to scaffold list/filter/form patterns"
       />
 
-      <div className="card">
-        <AdminActionBar
-          query={String(filters.q ?? "")}
-          onQueryChange={(value) => setFilters((prev) => ({ ...prev, q: value }))}
-          status={String(filters.status ?? "ALL")}
-          statuses={statuses}
-          onStatusChange={(value) => setFilters((prev) => ({ ...prev, status: value }))}
-          compact={Boolean(filters.compact)}
-          onCompactToggle={() => setFilters((prev) => ({ ...prev, compact: !prev.compact }))}
-          onResetFilters={reset}
-          rightSlot={<small>{loading ? "Loading..." : `${records.length} bundle(s)`}</small>}
-        />
+      <Card>
+        <CardContent className="p-6">
+          <AdminActionBar
+            query={String(filters.q ?? "")}
+            onQueryChange={(value) => setFilters((prev) => ({ ...prev, q: value }))}
+            status={String(filters.status ?? "ALL")}
+            statuses={statuses}
+            onStatusChange={(value) => setFilters((prev) => ({ ...prev, status: value }))}
+            compact={Boolean(filters.compact)}
+            onCompactToggle={() => setFilters((prev) => ({ ...prev, compact: !prev.compact }))}
+            onResetFilters={reset}
+            rightSlot={<small>{loading ? "Loading..." : `${records.length} bundle(s)`}</small>}
+          />
 
-        {error ? <div className="state-card error">{error}</div> : null}
+          {error ? (
+            <Card className="border-destructive/50 bg-destructive/5 mt-3">
+              <CardContent className="p-4 text-destructive">{error}</CardContent>
+            </Card>
+          ) : null}
 
-        <AdminDataTable
-          columns={columns}
-          rows={records}
-          rowKey={(row) => row.id}
-          compact={Boolean(filters.compact)}
-          emptyState="No quote templates for current filter"
-        />
-      </div>
+          <AdminDataTable
+            columns={columns}
+            rows={records}
+            rowKey={(row) => row.id}
+            compact={Boolean(filters.compact)}
+            emptyState="No quote templates for current filter"
+          />
+        </CardContent>
+      </Card>
 
       <AdminRecordForm
         title="Create Quote Bundle"
@@ -248,33 +258,34 @@ export default function AdminQuoteBundlesPage() {
           }
         }}
       >
-        <label>
-          Code
-          <input
+        <label className="space-y-1">
+          <span className="text-sm font-medium">Code</span>
+          <Input
             value={form.code}
             onChange={(event) => setForm((prev) => ({ ...prev, code: event.target.value }))}
             required
           />
         </label>
-        <label>
-          Name
-          <input
+        <label className="space-y-1">
+          <span className="text-sm font-medium">Name</span>
+          <Input
             value={form.name}
             onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
             required
           />
         </label>
-        <label>
-          Currency
-          <input
+        <label className="space-y-1">
+          <span className="text-sm font-medium">Currency</span>
+          <Input
             value={form.currency}
             onChange={(event) => setForm((prev) => ({ ...prev, currency: event.target.value }))}
             required
           />
         </label>
-        <label>
-          Source template
+        <label className="space-y-1">
+          <span className="text-sm font-medium">Source template</span>
           <select
+            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
             value={form.sourceBundleId}
             onChange={(event) => {
               const sourceBundleId = event.target.value;
@@ -306,17 +317,17 @@ export default function AdminQuoteBundlesPage() {
             ))}
           </select>
         </label>
-        <label className="full-row">
-          Description
-          <textarea
+        <label className="sm:col-span-2 space-y-1">
+          <span className="text-sm font-medium">Description</span>
+          <Textarea
             rows={2}
             value={form.description}
             onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
           />
         </label>
-        <label className="full-row">
-          Items JSON
-          <textarea
+        <label className="sm:col-span-2 space-y-1">
+          <span className="text-sm font-medium">Items JSON</span>
+          <Textarea
             rows={10}
             value={form.itemsJson}
             onChange={(event) => setForm((prev) => ({ ...prev, itemsJson: event.target.value }))}

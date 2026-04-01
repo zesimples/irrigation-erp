@@ -9,6 +9,11 @@ import { PermissionGate } from "@/components/auth/permission-gate";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ActivityWidget } from "@/components/engagement/activity-widget";
 import { TimelinePanel } from "@/components/engagement/timeline-panel";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, apiRequest } from "@/lib/api-client";
 import { StockLocation, WorkOrder } from "@/lib/types";
 import { toDateTime } from "@/lib/utils";
@@ -301,7 +306,7 @@ export default function WorkOrderDetailPage() {
   }, [buildCloseReport, completionNotes, enqueueClose, load, t, workOrder]);
 
   if (loading) {
-    return <LoadingState label={t("workOrderDetail.loading", undefined, "Loading work order detail…")} />;
+    return <LoadingState label={t("workOrderDetail.loading", undefined, "Loading work order detail...")} />;
   }
 
   if (error) return <ErrorState error={error} onRetry={() => void load()} />;
@@ -309,255 +314,258 @@ export default function WorkOrderDetailPage() {
 
   return (
     <PermissionGate permission="field_service.work_orders.read">
-      <div className="page-grid">
+      <div className="space-y-6">
         <ModuleHeader
           title={t("workOrderDetail.title", { number: workOrder.workOrderNumber }, `Work Order ${workOrder.workOrderNumber}`)}
           subtitle={`${translateCode(t, "workOrderType", workOrder.type, workOrder.type)} · ${workOrder.customer?.legalName || workOrder.customerId}`}
           actions={
-            <Link href="/field-service/work-orders" className="button ghost">
-              {t("app.backToList")}
-            </Link>
+            <Button variant="ghost" asChild>
+              <Link href="/field-service/work-orders">
+                {t("app.backToList")}
+              </Link>
+            </Button>
           }
         />
 
-        <section className="two-col-grid">
-          <article className="card">
-            <div className="card-header">
-              <h2>{t("workOrderDetail.executionStatus", undefined, "Execution status")}</h2>
-            </div>
-            <ul className="detail-list">
-              <li>
-                <span>{t("dashboard.status", undefined, "Status")}</span>
-                <StatusBadge status={workOrder.status} />
-              </li>
-              <li>
-                <span>{t("workOrders.priority", undefined, "Priority")}</span>
-                <strong>{translateCode(t, "priority", workOrder.priority, workOrder.priority)}</strong>
-              </li>
-              <li>
-                <span>{t("workOrders.technician", undefined, "Assigned technician")}</span>
-                <strong>
-                  {workOrder.assignedTechnician?.fullName || t("workOrders.unassigned", undefined, "Unassigned")}
-                </strong>
-              </li>
-              <li>
-                <span>{t("workOrders.scheduledStart", undefined, "Scheduled start")}</span>
-                <strong>{workOrder.scheduledStart ? toDateTime(workOrder.scheduledStart) : t("app.notAvailable")}</strong>
-              </li>
-              <li>
-                <span>{t("workOrderDetail.completedAt", undefined, "Completed at")}</span>
-                <strong>{workOrder.completedAt ? toDateTime(workOrder.completedAt) : t("app.notAvailable")}</strong>
-              </li>
-            </ul>
-          </article>
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("workOrderDetail.executionStatus", undefined, "Execution status")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-2">
+                <li className="flex items-center justify-between">
+                  <span>{t("dashboard.status", undefined, "Status")}</span>
+                  <StatusBadge status={workOrder.status} />
+                </li>
+                <li className="flex items-center justify-between">
+                  <span>{t("workOrders.priority", undefined, "Priority")}</span>
+                  <strong>{translateCode(t, "priority", workOrder.priority, workOrder.priority)}</strong>
+                </li>
+                <li className="flex items-center justify-between">
+                  <span>{t("workOrders.technician", undefined, "Assigned technician")}</span>
+                  <strong>
+                    {workOrder.assignedTechnician?.fullName || t("workOrders.unassigned", undefined, "Unassigned")}
+                  </strong>
+                </li>
+                <li className="flex items-center justify-between">
+                  <span>{t("workOrders.scheduledStart", undefined, "Scheduled start")}</span>
+                  <strong>{workOrder.scheduledStart ? toDateTime(workOrder.scheduledStart) : t("app.notAvailable")}</strong>
+                </li>
+                <li className="flex items-center justify-between">
+                  <span>{t("workOrderDetail.completedAt", undefined, "Completed at")}</span>
+                  <strong>{workOrder.completedAt ? toDateTime(workOrder.completedAt) : t("app.notAvailable")}</strong>
+                </li>
+              </ul>
+            </CardContent>
+          </Card>
 
-          <article className="card">
-            <div className="card-header">
-              <h2>{t("workOrderDetail.coverageChecks", undefined, "Coverage checks")}</h2>
-            </div>
-            <ul className="list-stack">
-              <li>
-                {t("workOrderDetail.warranty", undefined, "Warranty")}: {workOrder.coverage?.warranty.active
-                  ? t("status.ACTIVE")
-                  : t("workOrderDetail.expiredOrUnavailable", undefined, "Expired / Not available")}
-              </li>
-              <li>
-                {t("workOrderDetail.warrantyUntil", undefined, "Warranty until")}: {workOrder.coverage?.warranty.until
-                  ? toDateTime(workOrder.coverage.warranty.until)
-                  : t("app.notAvailable")}
-              </li>
-              <li>
-                {t("workOrderDetail.contract", undefined, "Contract")}: {workOrder.coverage?.serviceContract?.contractNumber || t("workOrderDetail.noActiveContract", undefined, "No active contract")}
-              </li>
-              <li>
-                {t("workOrderDetail.includedVisitsLeft", undefined, "Included visits left")}: {workOrder.coverage?.serviceContract?.remainingVisits ?? t("app.notAvailable")}
-              </li>
-              <li>
-                {t("workOrderDetail.overallCoverage", undefined, "Overall coverage")}: {workOrder.coverage?.covered
-                  ? t("workOrderDetail.covered", undefined, "Covered")
-                  : t("workOrderDetail.notCovered", undefined, "Not covered")}
-              </li>
-            </ul>
-          </article>
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("workOrderDetail.coverageChecks", undefined, "Coverage checks")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-2">
+                <li className="rounded-lg border p-3 space-y-1">
+                  {t("workOrderDetail.warranty", undefined, "Warranty")}: {workOrder.coverage?.warranty.active
+                    ? t("status.ACTIVE")
+                    : t("workOrderDetail.expiredOrUnavailable", undefined, "Expired / Not available")}
+                </li>
+                <li className="rounded-lg border p-3 space-y-1">
+                  {t("workOrderDetail.warrantyUntil", undefined, "Warranty until")}: {workOrder.coverage?.warranty.until
+                    ? toDateTime(workOrder.coverage.warranty.until)
+                    : t("app.notAvailable")}
+                </li>
+                <li className="rounded-lg border p-3 space-y-1">
+                  {t("workOrderDetail.contract", undefined, "Contract")}: {workOrder.coverage?.serviceContract?.contractNumber || t("workOrderDetail.noActiveContract", undefined, "No active contract")}
+                </li>
+                <li className="rounded-lg border p-3 space-y-1">
+                  {t("workOrderDetail.includedVisitsLeft", undefined, "Included visits left")}: {workOrder.coverage?.serviceContract?.remainingVisits ?? t("app.notAvailable")}
+                </li>
+                <li className="rounded-lg border p-3 space-y-1">
+                  {t("workOrderDetail.overallCoverage", undefined, "Overall coverage")}: {workOrder.coverage?.covered
+                    ? t("workOrderDetail.covered", undefined, "Covered")
+                    : t("workOrderDetail.notCovered", undefined, "Not covered")}
+                </li>
+              </ul>
+            </CardContent>
+          </Card>
         </section>
 
-        <section className="card">
-          <div className="card-header">
-            <h2>{t("purchasing.actions", undefined, "Actions")}</h2>
-          </div>
-
-          <div className="action-grid">
-            {hasPermission("field_service.assignments.write") ? (
-              <div className="action-card">
-                <h3>{t("workOrderDetail.assignTechnician", undefined, "Assign technician")}</h3>
-                <label>
-                  {t("workOrders.technician", undefined, "Technician")}
-                  <select
-                    value={selectedTechId}
-                    onChange={(event) => setSelectedTechId(event.target.value)}
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("purchasing.actions", undefined, "Actions")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {hasPermission("field_service.assignments.write") ? (
+                <div className="rounded-lg border p-3 bg-muted space-y-2">
+                  <h3 className="font-medium">{t("workOrderDetail.assignTechnician", undefined, "Assign technician")}</h3>
+                  <label>
+                    {t("workOrders.technician", undefined, "Technician")}
+                    <select
+                      value={selectedTechId}
+                      onChange={(event) => setSelectedTechId(event.target.value)}
+                    >
+                      <option value="">{t("workOrderDetail.selectTechnician", undefined, "Select technician")}</option>
+                      {technicians.map((technician) => (
+                        <option key={technician.id} value={technician.id}>
+                          {technician.fullName} ({technician.email})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <Button
+                    variant="outline"
+                    disabled={!selectedTechId || busy === "assign"}
+                    onClick={async () => {
+                      setBusy("assign");
+                      try {
+                        await apiRequest(`field-service/work-orders/${workOrder.id}/assign-technician`, {
+                          method: "POST",
+                          body: JSON.stringify({ technicianUserId: selectedTechId }),
+                        });
+                        await load();
+                      } finally {
+                        setBusy(null);
+                      }
+                    }}
                   >
-                    <option value="">{t("workOrderDetail.selectTechnician", undefined, "Select technician")}</option>
-                    {technicians.map((technician) => (
-                      <option key={technician.id} value={technician.id}>
-                        {technician.fullName} ({technician.email})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button
-                  type="button"
-                  className="button"
-                  disabled={!selectedTechId || busy === "assign"}
-                  onClick={async () => {
-                    setBusy("assign");
-                    try {
-                      await apiRequest(`field-service/work-orders/${workOrder.id}/assign-technician`, {
-                        method: "POST",
-                        body: JSON.stringify({ technicianUserId: selectedTechId }),
-                      });
-                      await load();
-                    } finally {
-                      setBusy(null);
-                    }
-                  }}
-                >
-                  {busy === "assign"
-                    ? t("workOrderDetail.assigning", undefined, "Assigning…")
-                    : t("workOrderDetail.assign", undefined, "Assign")}
-                </button>
-              </div>
-            ) : null}
-
-            {hasPermission("field_service.work_orders.write") ? (
-              <div className="action-card">
-                <h3>{t("workOrderDetail.startOrder", undefined, "Start order")}</h3>
-                <p>
-                  {t(
-                    "workOrderDetail.startHelp",
-                    undefined,
-                    "Moves ASSIGNED work orders into IN_PROGRESS state.",
-                  )}
-                </p>
-                <button
-                  type="button"
-                  className="button"
-                  disabled={busy === "start" || workOrder.status !== "ASSIGNED"}
-                  onClick={async () => {
-                    setBusy("start");
-                    try {
-                      await apiRequest(`field-service/work-orders/${workOrder.id}/start`, {
-                        method: "POST",
-                      });
-                      await load();
-                    } finally {
-                      setBusy(null);
-                    }
-                  }}
-                >
-                  {busy === "start"
-                    ? t("workOrderDetail.starting", undefined, "Starting…")
-                    : t("workOrderDetail.startWorkOrder", undefined, "Start work order")}
-                </button>
-              </div>
-            ) : null}
-
-            {hasPermission("field_service.work_orders.write") ? (
-              <div className="action-card">
-                <h3>{t("workOrderDetail.mobileCloseTitle", undefined, "Mobile close flow v1")}</h3>
-                <p>
-                  {t(
-                    "workOrderDetail.mobileCloseHelp",
-                    undefined,
-                    "One-screen close with checklist, photo hooks, signature hooks and parts usage.",
-                  )}
-                </p>
-
-                <label>
-                  {t("workOrderDetail.completionNotes", undefined, "Completion notes")}
-                  <textarea
-                    rows={3}
-                    value={completionNotes}
-                    onChange={(event) => setCompletionNotes(event.target.value)}
-                  />
-                </label>
-
-                <div className="two-col-grid">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={closeChecklist.diagnostics}
-                      onChange={(event) =>
-                        setCloseChecklist((prev) => ({ ...prev, diagnostics: event.target.checked }))
-                      }
-                    />
-                    {t("workOrderDetail.checklist.diagnosticsComplete", undefined, "Diagnostics complete")}
-                  </label>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={closeChecklist.calibration}
-                      onChange={(event) =>
-                        setCloseChecklist((prev) => ({ ...prev, calibration: event.target.checked }))
-                      }
-                    />
-                    {t("workOrderDetail.checklist.calibrationComplete", undefined, "Calibration complete")}
-                  </label>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={closeChecklist.customerSignOff}
-                      onChange={(event) =>
-                        setCloseChecklist((prev) => ({ ...prev, customerSignOff: event.target.checked }))
-                      }
-                    />
-                    {t("workOrderDetail.checklist.customerSignOffCaptured", undefined, "Customer sign-off captured")}
-                  </label>
+                    {busy === "assign"
+                      ? t("workOrderDetail.assigning", undefined, "Assigning...")
+                      : t("workOrderDetail.assign", undefined, "Assign")}
+                  </Button>
                 </div>
+              ) : null}
 
-                <label>
-                  {t("workOrderDetail.photoHooks", undefined, "Photo hook refs (one per line)")}
-                  <textarea
-                    rows={2}
-                    value={photosDraft}
-                    onChange={(event) => setPhotosDraft(event.target.value)}
-                    placeholder="before.jpg&#10;after.jpg"
-                  />
-                </label>
-
-                <div className="two-col-grid">
-                  <label>
-                    {t("workOrderDetail.signatureName", undefined, "Signature name")}
-                    <input
-                      value={signatureName}
-                      onChange={(event) => setSignatureName(event.target.value)}
-                      placeholder={t("workOrderDetail.signatureNamePlaceholder", undefined, "João Silva")}
-                    />
-                  </label>
-                  <label>
-                    {t("workOrderDetail.signatureRole", undefined, "Signature role")}
-                    <input
-                      value={signatureRole}
-                      onChange={(event) => setSignatureRole(event.target.value)}
-                      placeholder={t("workOrderDetail.defaultSignatureRole", undefined, "Farm manager")}
-                    />
-                  </label>
+              {hasPermission("field_service.work_orders.write") ? (
+                <div className="rounded-lg border p-3 bg-muted space-y-2">
+                  <h3 className="font-medium">{t("workOrderDetail.startOrder", undefined, "Start order")}</h3>
+                  <p className="text-sm text-muted-foreground">
+                    {t(
+                      "workOrderDetail.startHelp",
+                      undefined,
+                      "Moves ASSIGNED work orders into IN_PROGRESS state.",
+                    )}
+                  </p>
+                  <Button
+                    variant="outline"
+                    disabled={busy === "start" || workOrder.status !== "ASSIGNED"}
+                    onClick={async () => {
+                      setBusy("start");
+                      try {
+                        await apiRequest(`field-service/work-orders/${workOrder.id}/start`, {
+                          method: "POST",
+                        });
+                        await load();
+                      } finally {
+                        setBusy(null);
+                      }
+                    }}
+                  >
+                    {busy === "start"
+                      ? t("workOrderDetail.starting", undefined, "Starting...")
+                      : t("workOrderDetail.startWorkOrder", undefined, "Start work order")}
+                  </Button>
                 </div>
+              ) : null}
 
-                <div className="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>{t("workOrderDetail.partSku", undefined, "Part / SKU")}</th>
-                        <th>{t("sales.order.qty", undefined, "Qty")}</th>
-                        <th>{t("workOrderDetail.unit", undefined, "Unit")}</th>
-                        <th></th>
-                      </tr>
-                    </thead>
-                    <tbody>
+              {hasPermission("field_service.work_orders.write") ? (
+                <div className="rounded-lg border p-3 bg-muted space-y-2">
+                  <h3 className="font-medium">{t("workOrderDetail.mobileCloseTitle", undefined, "Mobile close flow v1")}</h3>
+                  <p className="text-sm text-muted-foreground">
+                    {t(
+                      "workOrderDetail.mobileCloseHelp",
+                      undefined,
+                      "One-screen close with checklist, photo hooks, signature hooks and parts usage.",
+                    )}
+                  </p>
+
+                  <label>
+                    {t("workOrderDetail.completionNotes", undefined, "Completion notes")}
+                    <Textarea
+                      rows={3}
+                      value={completionNotes}
+                      onChange={(event) => setCompletionNotes(event.target.value)}
+                    />
+                  </label>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={closeChecklist.diagnostics}
+                        onChange={(event) =>
+                          setCloseChecklist((prev) => ({ ...prev, diagnostics: event.target.checked }))
+                        }
+                      />
+                      {t("workOrderDetail.checklist.diagnosticsComplete", undefined, "Diagnostics complete")}
+                    </label>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={closeChecklist.calibration}
+                        onChange={(event) =>
+                          setCloseChecklist((prev) => ({ ...prev, calibration: event.target.checked }))
+                        }
+                      />
+                      {t("workOrderDetail.checklist.calibrationComplete", undefined, "Calibration complete")}
+                    </label>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={closeChecklist.customerSignOff}
+                        onChange={(event) =>
+                          setCloseChecklist((prev) => ({ ...prev, customerSignOff: event.target.checked }))
+                        }
+                      />
+                      {t("workOrderDetail.checklist.customerSignOffCaptured", undefined, "Customer sign-off captured")}
+                    </label>
+                  </div>
+
+                  <label>
+                    {t("workOrderDetail.photoHooks", undefined, "Photo hook refs (one per line)")}
+                    <Textarea
+                      rows={2}
+                      value={photosDraft}
+                      onChange={(event) => setPhotosDraft(event.target.value)}
+                      placeholder="before.jpg&#10;after.jpg"
+                    />
+                  </label>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <label>
+                      {t("workOrderDetail.signatureName", undefined, "Signature name")}
+                      <Input
+                        value={signatureName}
+                        onChange={(event) => setSignatureName(event.target.value)}
+                        placeholder={t("workOrderDetail.signatureNamePlaceholder", undefined, "João Silva")}
+                      />
+                    </label>
+                    <label>
+                      {t("workOrderDetail.signatureRole", undefined, "Signature role")}
+                      <Input
+                        value={signatureRole}
+                        onChange={(event) => setSignatureRole(event.target.value)}
+                        placeholder={t("workOrderDetail.defaultSignatureRole", undefined, "Farm manager")}
+                      />
+                    </label>
+                  </div>
+
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>{t("workOrderDetail.partSku", undefined, "Part / SKU")}</TableHead>
+                        <TableHead>{t("sales.order.qty", undefined, "Qty")}</TableHead>
+                        <TableHead>{t("workOrderDetail.unit", undefined, "Unit")}</TableHead>
+                        <TableHead></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {partsUsed.map((part, index) => (
-                        <tr key={`part-${index}`}>
-                          <td>
-                            <input
+                        <TableRow key={`part-${index}`}>
+                          <TableCell>
+                            <Input
                               value={part.productLabel}
                               onChange={(event) =>
                                 setPartsUsed((prev) =>
@@ -570,9 +578,9 @@ export default function WorkOrderDetailPage() {
                               }
                               placeholder={t("workOrderDetail.partPlaceholder", undefined, "Pressure nozzle")}
                             />
-                          </td>
-                          <td>
-                            <input
+                          </TableCell>
+                          <TableCell>
+                            <Input
                               type="number"
                               min={1}
                               value={part.quantity}
@@ -586,9 +594,9 @@ export default function WorkOrderDetailPage() {
                                 )
                               }
                             />
-                          </td>
-                          <td>
-                            <input
+                          </TableCell>
+                          <TableCell>
+                            <Input
                               value={part.unit}
                               onChange={(event) =>
                                 setPartsUsed((prev) =>
@@ -598,153 +606,151 @@ export default function WorkOrderDetailPage() {
                                 )
                               }
                             />
-                          </td>
-                          <td>
-                            <button
-                              type="button"
-                              className="button small ghost"
+                          </TableCell>
+                          <TableCell>
+                            <Button
+                              variant="ghost"
+                              size="sm"
                               onClick={() =>
                                 setPartsUsed((prev) => prev.filter((_, partIndex) => partIndex !== index))
                               }
                             >
                               {t("app.remove")}
-                            </button>
-                          </td>
-                        </tr>
+                            </Button>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
-                </div>
+                    </TableBody>
+                  </Table>
 
-                <div className="row-actions">
-                  <button
-                    type="button"
-                    className="button ghost"
-                    onClick={() =>
-                      setPartsUsed((prev) => [
-                        ...prev,
-                        {
-                          productLabel: "",
-                          quantity: 1,
-                          unit: t("workOrderDetail.defaultPartUnit", undefined, "unit"),
-                          productId: "",
-                        },
-                      ])
-                    }
-                  >
-                    {t("workOrderDetail.addPartLine", undefined, "Add part line")}
-                  </button>
-                  <button
-                    type="button"
-                    className="button"
-                    disabled={busy === "retry-queue"}
-                    onClick={() => void retryQueue()}
-                  >
-                    {busy === "retry-queue"
-                      ? t("workOrderDetail.retrying", undefined, "Retrying…")
-                      : t("workOrderDetail.retryQueued", { count: queueCount }, `Retry queued closes (${queueCount})`)}
-                  </button>
-                  <button
-                    type="button"
-                    className="button primary"
-                    disabled={busy === "close-v1" || workOrder.status === "COMPLETED"}
-                    onClick={() => void submitCloseFlow()}
-                  >
-                    {busy === "close-v1"
-                      ? t("workOrderDetail.submitting", undefined, "Submitting…")
-                      : t("workOrderDetail.submitCloseFlow", undefined, "Submit close flow")}
-                  </button>
-                </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      onClick={() =>
+                        setPartsUsed((prev) => [
+                          ...prev,
+                          {
+                            productLabel: "",
+                            quantity: 1,
+                            unit: t("workOrderDetail.defaultPartUnit", undefined, "unit"),
+                            productId: "",
+                          },
+                        ])
+                      }
+                    >
+                      {t("workOrderDetail.addPartLine", undefined, "Add part line")}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      disabled={busy === "retry-queue"}
+                      onClick={() => void retryQueue()}
+                    >
+                      {busy === "retry-queue"
+                        ? t("workOrderDetail.retrying", undefined, "Retrying...")
+                        : t("workOrderDetail.retryQueued", { count: queueCount }, `Retry queued closes (${queueCount})`)}
+                    </Button>
+                    <Button
+                      disabled={busy === "close-v1" || workOrder.status === "COMPLETED"}
+                      onClick={() => void submitCloseFlow()}
+                    >
+                      {busy === "close-v1"
+                        ? t("workOrderDetail.submitting", undefined, "Submitting...")
+                        : t("workOrderDetail.submitCloseFlow", undefined, "Submit close flow")}
+                    </Button>
+                  </div>
 
-                {closeMessage ? <p className="muted">{closeMessage}</p> : null}
-              </div>
-            ) : null}
-          </div>
-        </section>
+                  {closeMessage ? <p className="text-muted-foreground text-sm">{closeMessage}</p> : null}
+                </div>
+              ) : null}
+            </div>
+          </CardContent>
+        </Card>
 
         {workOrder.closeReport ? (
-          <section className="card">
-            <div className="card-header">
-              <h2>{t("workOrderDetail.closeReport", undefined, "Close report")}</h2>
-              <StatusBadge status="COMPLETED" />
-            </div>
-            <div className="two-col-grid">
-              <div>
-                <h4>{t("workOrderDetail.completionNotes", undefined, "Completion notes")}</h4>
-                <p>{workOrder.closeReport.summaryNotes || t("app.notAvailable")}</p>
-
-                {Array.isArray(workOrder.closeReport.checklist) && workOrder.closeReport.checklist.length > 0 ? (
-                  <div>
-                    <h4>{t("workOrderDetail.checklist.title", undefined, "Checklist")}</h4>
-                    <ul className="list-stack">
-                      {(workOrder.closeReport.checklist as Array<{ label: string; done: boolean }>).map(
-                        (item, i) => (
-                          <li key={i}>
-                            {item.done ? "✓" : "✗"} {item.label}
-                          </li>
-                        ),
-                      )}
-                    </ul>
-                  </div>
-                ) : null}
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle>{t("workOrderDetail.closeReport", undefined, "Close report")}</CardTitle>
+                <StatusBadge status="COMPLETED" />
               </div>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <h4 className="font-medium mb-2">{t("workOrderDetail.completionNotes", undefined, "Completion notes")}</h4>
+                  <p>{workOrder.closeReport.summaryNotes || t("app.notAvailable")}</p>
 
-              <div>
-                {workOrder.closeReport.signature &&
-                typeof workOrder.closeReport.signature === "object" &&
-                "signerName" in workOrder.closeReport.signature ? (
-                  <div>
-                    <h4>{t("workOrderDetail.signature", undefined, "Signature")}</h4>
-                    <ul className="detail-list">
-                      <li>
-                        <span>{t("workOrderDetail.signerName", undefined, "Signed by")}</span>
-                        <strong>{String((workOrder.closeReport.signature as Record<string, unknown>).signerName ?? t("app.notAvailable"))}</strong>
-                      </li>
-                      <li>
-                        <span>{t("workOrderDetail.signerRole", undefined, "Role")}</span>
-                        <strong>{String((workOrder.closeReport.signature as Record<string, unknown>).signerRole ?? t("app.notAvailable"))}</strong>
-                      </li>
-                      <li>
-                        <span>{t("workOrderDetail.signedAt", undefined, "Signed at")}</span>
-                        <strong>{(workOrder.closeReport.signature as Record<string, unknown>).signedAt ? toDateTime(String((workOrder.closeReport.signature as Record<string, unknown>).signedAt)) : t("app.notAvailable")}</strong>
-                      </li>
-                    </ul>
-                  </div>
-                ) : null}
+                  {Array.isArray(workOrder.closeReport.checklist) && workOrder.closeReport.checklist.length > 0 ? (
+                    <div className="mt-4">
+                      <h4 className="font-medium mb-2">{t("workOrderDetail.checklist.title", undefined, "Checklist")}</h4>
+                      <ul className="space-y-2">
+                        {(workOrder.closeReport.checklist as Array<{ label: string; done: boolean }>).map(
+                          (item, i) => (
+                            <li key={i} className="rounded-lg border p-3 space-y-1">
+                              {item.done ? "✓" : "✗"} {item.label}
+                            </li>
+                          ),
+                        )}
+                      </ul>
+                    </div>
+                  ) : null}
+                </div>
 
-                {Array.isArray(workOrder.closeReport.partsUsed) && workOrder.closeReport.partsUsed.length > 0 ? (
-                  <div>
-                    <h4>{t("workOrderDetail.partsUsed", undefined, "Parts used")}</h4>
-                    <div className="table-wrap">
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>{t("workOrderDetail.partSku", undefined, "Part / SKU")}</th>
-                            <th>{t("sales.order.qty", undefined, "Qty")}</th>
-                            <th>{t("workOrderDetail.unit", undefined, "Unit")}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
+                <div>
+                  {workOrder.closeReport.signature &&
+                  typeof workOrder.closeReport.signature === "object" &&
+                  "signerName" in workOrder.closeReport.signature ? (
+                    <div>
+                      <h4 className="font-medium mb-2">{t("workOrderDetail.signature", undefined, "Signature")}</h4>
+                      <ul className="space-y-2">
+                        <li className="flex items-center justify-between">
+                          <span>{t("workOrderDetail.signerName", undefined, "Signed by")}</span>
+                          <strong>{String((workOrder.closeReport.signature as Record<string, unknown>).signerName ?? t("app.notAvailable"))}</strong>
+                        </li>
+                        <li className="flex items-center justify-between">
+                          <span>{t("workOrderDetail.signerRole", undefined, "Role")}</span>
+                          <strong>{String((workOrder.closeReport.signature as Record<string, unknown>).signerRole ?? t("app.notAvailable"))}</strong>
+                        </li>
+                        <li className="flex items-center justify-between">
+                          <span>{t("workOrderDetail.signedAt", undefined, "Signed at")}</span>
+                          <strong>{(workOrder.closeReport.signature as Record<string, unknown>).signedAt ? toDateTime(String((workOrder.closeReport.signature as Record<string, unknown>).signedAt)) : t("app.notAvailable")}</strong>
+                        </li>
+                      </ul>
+                    </div>
+                  ) : null}
+
+                  {Array.isArray(workOrder.closeReport.partsUsed) && workOrder.closeReport.partsUsed.length > 0 ? (
+                    <div className="mt-4">
+                      <h4 className="font-medium mb-2">{t("workOrderDetail.partsUsed", undefined, "Parts used")}</h4>
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>{t("workOrderDetail.partSku", undefined, "Part / SKU")}</TableHead>
+                            <TableHead>{t("sales.order.qty", undefined, "Qty")}</TableHead>
+                            <TableHead>{t("workOrderDetail.unit", undefined, "Unit")}</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
                           {(workOrder.closeReport.partsUsed as Array<{ productLabel?: string; productId?: string; quantity: number; unit: string }>).map(
                             (part, i) => (
-                              <tr key={i}>
-                                <td>{part.productLabel ?? part.productId ?? "—"}</td>
-                                <td>{part.quantity}</td>
-                                <td>{part.unit}</td>
-                              </tr>
+                              <TableRow key={i}>
+                                <TableCell>{part.productLabel ?? part.productId ?? "—"}</TableCell>
+                                <TableCell>{part.quantity}</TableCell>
+                                <TableCell>{part.unit}</TableCell>
+                              </TableRow>
                             ),
                           )}
-                        </tbody>
-                      </table>
+                        </TableBody>
+                      </Table>
                     </div>
-                  </div>
-                ) : null}
+                  ) : null}
+                </div>
               </div>
-            </div>
-          </section>
+            </CardContent>
+          </Card>
         ) : null}
 
-        <section className="two-col-grid">
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <ActivityWidget entityType="WORK_ORDER" entityId={workOrder.id} />
           <TimelinePanel entityType="WORK_ORDER" entityId={workOrder.id} />
         </section>

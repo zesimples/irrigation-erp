@@ -6,6 +6,9 @@ import { api } from "@/lib/api-client";
 import { InstalledAsset, PurchaseOrder, SalesOrder, WorkOrder, Customer } from "@/lib/types";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { translateCode } from "@/lib/i18n";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+import { Search, Loader2 } from "lucide-react";
 
 interface SearchEntry {
   id: string;
@@ -135,39 +138,53 @@ export function QuickSearch() {
   }, [query, entries]);
 
   return (
-    <div className="quick-search">
-      <input
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        onFocus={() => {
-          setOpen(true);
-          void ensureIndexed();
-        }}
-        placeholder={t("quickSearch.placeholder")}
-      />
+    <div className="relative w-full max-w-[600px]" role="search" aria-label="Quick search">
+      <div className="relative">
+        <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onFocus={() => {
+            setOpen(true);
+            void ensureIndexed();
+          }}
+          placeholder={t("quickSearch.placeholder")}
+          aria-label={t("quickSearch.placeholder")}
+          aria-expanded={open}
+          aria-controls="quick-search-results"
+          className="pl-9"
+        />
+      </div>
       {open ? (
-        <div className="quick-search-panel">
-          {loading ? <div className="quick-search-empty">{t("quickSearch.indexing")}</div> : null}
-          {!loading && filtered.length === 0 ? (
-            <div className="quick-search-empty">
-              {t("quickSearch.noResults", { query: query || t("quickSearch.all") })}
-            </div>
-          ) : null}
-          {filtered.map((entry) => (
-            <Link
-              key={entry.id}
-              href={entry.href}
-              onClick={() => {
-                setOpen(false);
-                setQuery("");
-              }}
-              className="quick-search-item"
-            >
-              <strong>{entry.title}</strong>
-              <span>{entry.subtitle}</span>
-            </Link>
-          ))}
-        </div>
+        <Card id="quick-search-results" role="listbox" className="absolute top-[calc(100%+6px)] left-0 right-0 z-20 max-h-80 overflow-y-auto shadow-lg">
+          <CardContent className="p-0">
+            {loading ? (
+              <div className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                {t("quickSearch.indexing")}
+              </div>
+            ) : null}
+            {!loading && filtered.length === 0 ? (
+              <div className="p-4 text-sm text-muted-foreground">
+                {t("quickSearch.noResults", { query: query || t("quickSearch.all") })}
+              </div>
+            ) : null}
+            {filtered.map((entry) => (
+              <Link
+                key={entry.id}
+                href={entry.href}
+                onClick={() => {
+                  setOpen(false);
+                  setQuery("");
+                }}
+                className="block border-b border-border last:border-0 px-4 py-3 hover:bg-muted transition-colors"
+              >
+                <p className="text-sm font-medium">{entry.title}</p>
+                <p className="text-xs text-muted-foreground">{entry.subtitle}</p>
+              </Link>
+            ))}
+          </CardContent>
+        </Card>
       ) : null}
     </div>
   );

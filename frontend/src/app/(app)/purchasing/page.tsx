@@ -1,10 +1,15 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { RefreshCw, Plus, Trash2 } from "lucide-react";
 import { ModuleHeader } from "@/components/ui/module-header";
 import { ErrorState, LoadingState } from "@/components/ui/states";
 import { PermissionGate } from "@/components/auth/permission-gate";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, apiRequest } from "@/lib/api-client";
 import {
   InventoryBalance,
@@ -124,92 +129,97 @@ export default function PurchasingPage() {
 
   return (
     <PermissionGate permission="purchasing.purchase_orders.read">
-      <div className="page-grid">
+      <div className="space-y-6">
         <ModuleHeader
           title={t("purchasing.title")}
           subtitle={t("purchasing.subtitle")}
           actions={
-            <button type="button" className="button ghost" onClick={() => void load()}>
+            <Button variant="ghost" onClick={() => void load()}>
+              <RefreshCw className="mr-2 h-4 w-4" />
               {t("app.refresh")}
-            </button>
+            </Button>
           }
         />
 
-        <section className="card">
-          <div className="card-header">
-            <h2>{t("purchasing.reorderRecommendations", undefined, "Predictive reorder recommendations")}</h2>
-            <span>{recommendations.length}</span>
-          </div>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>{t("dashboard.product", undefined, "Product")}</th>
-                  <th>{t("dashboard.location", undefined, "Location")}</th>
-                  <th>{t("dashboard.available", undefined, "Available")}</th>
-                  <th>{t("purchasing.recommended", undefined, "Recommended")}</th>
-                  <th>{t("purchasing.confidence", undefined, "Confidence")}</th>
-                  <th>{t("purchasing.rationale", undefined, "Rationale")}</th>
-                </tr>
-              </thead>
-              <tbody>
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle>{t("purchasing.reorderRecommendations", undefined, "Predictive reorder recommendations")}</CardTitle>
+              <span>{recommendations.length}</span>
+            </div>
+          </CardHeader>
+          <CardContent className="p-6">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("dashboard.product", undefined, "Product")}</TableHead>
+                  <TableHead>{t("dashboard.location", undefined, "Location")}</TableHead>
+                  <TableHead>{t("dashboard.available", undefined, "Available")}</TableHead>
+                  <TableHead>{t("purchasing.recommended", undefined, "Recommended")}</TableHead>
+                  <TableHead>{t("purchasing.confidence", undefined, "Confidence")}</TableHead>
+                  <TableHead>{t("purchasing.rationale", undefined, "Rationale")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {recommendations.map((recommendation) => (
-                  <tr key={`${recommendation.productId}-${recommendation.locationId}`}>
-                    <td>{recommendation.product?.name ?? recommendation.productId}</td>
-                    <td>{recommendation.location?.name ?? recommendation.locationId}</td>
-                    <td>{recommendation.available}</td>
-                    <td>
+                  <TableRow key={`${recommendation.productId}-${recommendation.locationId}`}>
+                    <TableCell>{recommendation.product?.name ?? recommendation.productId}</TableCell>
+                    <TableCell>{recommendation.location?.name ?? recommendation.locationId}</TableCell>
+                    <TableCell>{recommendation.available}</TableCell>
+                    <TableCell>
                       <strong>{recommendation.recommendedQuantity}</strong>
-                    </td>
-                    <td>{Math.round(recommendation.confidenceScore * 100)}%</td>
-                    <td>{recommendation.rationale}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell>{Math.round(recommendation.confidenceScore * 100)}%</TableCell>
+                    <TableCell>{recommendation.rationale}</TableCell>
+                  </TableRow>
                 ))}
                 {recommendations.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="table-empty">
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center text-muted-foreground">
                       {t("purchasing.noReorderSignal", undefined, "No reorder recommendation signal right now.")}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : null}
-              </tbody>
-            </table>
-          </div>
-        </section>
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
 
-        <section className="card">
-          <div className="card-header">
-            <h2>{t("purchasing.purchaseOrders", undefined, "Purchase orders")}</h2>
-            <span>{purchaseOrders.length}</span>
-          </div>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>{t("purchasing.purchaseOrder", undefined, "Purchase Order")}</th>
-                  <th>{t("purchasing.supplier", undefined, "Supplier")}</th>
-                  <th>{t("inventory.warehouse", undefined, "Warehouse")}</th>
-                  <th>{t("dashboard.status", undefined, "Status")}</th>
-                  <th>{t("crm.clients.created", undefined, "Created")}</th>
-                  <th>{t("purchasing.actions", undefined, "Actions")}</th>
-                </tr>
-              </thead>
-              <tbody>
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle>{t("purchasing.purchaseOrders", undefined, "Purchase orders")}</CardTitle>
+              <span>{purchaseOrders.length}</span>
+            </div>
+          </CardHeader>
+          <CardContent className="p-6">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("purchasing.purchaseOrder", undefined, "Purchase Order")}</TableHead>
+                  <TableHead>{t("purchasing.supplier", undefined, "Supplier")}</TableHead>
+                  <TableHead>{t("inventory.warehouse", undefined, "Warehouse")}</TableHead>
+                  <TableHead>{t("dashboard.status", undefined, "Status")}</TableHead>
+                  <TableHead>{t("crm.clients.created", undefined, "Created")}</TableHead>
+                  <TableHead>{t("purchasing.actions", undefined, "Actions")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {purchaseOrders.map((po) => (
-                  <tr key={po.id}>
-                    <td>{po.poNumber}</td>
-                    <td>{po.supplier?.name || po.supplierId}</td>
-                    <td>{po.warehouse?.name || po.warehouseId}</td>
-                    <td>
+                  <TableRow key={po.id}>
+                    <TableCell>{po.poNumber}</TableCell>
+                    <TableCell>{po.supplier?.name || po.supplierId}</TableCell>
+                    <TableCell>{po.warehouse?.name || po.warehouseId}</TableCell>
+                    <TableCell>
                       <StatusBadge status={po.status} />
-                    </td>
-                    <td>{toDateTime(po.createdAt)}</td>
-                    <td>
-                      <div className="row-actions compact">
+                    </TableCell>
+                    <TableCell>{toDateTime(po.createdAt)}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
                         {hasPermission("purchasing.purchase_orders.write") && po.status === "DRAFT" ? (
-                          <button
-                            type="button"
-                            className="button small"
+                          <Button
+                            variant="outline"
+                            size="sm"
                             disabled={busy === `issue-${po.id}`}
                             onClick={async () => {
                               setBusy(`issue-${po.id}`);
@@ -224,13 +234,14 @@ export default function PurchasingPage() {
                             }}
                           >
                             {t("purchasing.issue", undefined, "Issue")}
-                          </button>
+                          </Button>
                         ) : null}
                         {hasPermission("purchasing.purchase_orders.write") &&
                           ["DRAFT", "ISSUED", "PARTIALLY_RECEIVED"].includes(po.status) ? (
-                            <button
-                              type="button"
-                              className="button small ghost danger"
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-destructive"
                               disabled={busy === `cancel-${po.id}`}
                               onClick={async () => {
                                 if (!confirm(t("purchasing.confirmCancel", undefined, "Cancel this purchase order?"))) return;
@@ -244,178 +255,183 @@ export default function PurchasingPage() {
                               }}
                             >
                               {t("purchasing.cancel", undefined, "Cancel")}
-                            </button>
+                            </Button>
                           ) : null}
-                        <button
-                          type="button"
-                          className="button small ghost"
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           onClick={() => setSelectedPoId(po.id)}
                         >
                           {t("purchasing.receivePanel", undefined, "Receive panel")}
-                        </button>
+                        </Button>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
 
-        <section className="two-col-grid">
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {hasPermission("purchasing.suppliers.write") ? (
-            <article className="card">
-              <div className="card-header">
-                <h2>{t("purchasing.createSupplier", undefined, "Create supplier")}</h2>
-              </div>
-              <form
-                className="form-grid"
-                onSubmit={async (event: FormEvent<HTMLFormElement>) => {
-                  event.preventDefault();
-                  setBusy("create-supplier");
-                  try {
-                    const supplier = await apiRequest<Supplier>("purchasing/suppliers", {
-                      method: "POST",
-                      body: JSON.stringify({
-                        code: supplierForm.code,
-                        name: supplierForm.name,
-                        email: supplierForm.email || undefined,
-                        phone: supplierForm.phone || undefined,
-                      }),
-                    });
-                    setCreatedSuppliers((prev) => [supplier, ...prev]);
-                    setPoForm((prev) => ({ ...prev, supplierId: supplier.id }));
-                    await load();
-                  } finally {
-                    setBusy(null);
-                  }
-                }}
-              >
-                <label>
-                  {t("purchasing.supplierCode", undefined, "Supplier code")}
-                  <input
-                    value={supplierForm.code}
-                    onChange={(event) =>
-                      setSupplierForm((prev) => ({ ...prev, code: event.target.value }))
+            <Card>
+              <CardHeader>
+                <CardTitle>{t("purchasing.createSupplier", undefined, "Create supplier")}</CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
+                <form
+                  className="space-y-4"
+                  onSubmit={async (event: FormEvent<HTMLFormElement>) => {
+                    event.preventDefault();
+                    setBusy("create-supplier");
+                    try {
+                      const supplier = await apiRequest<Supplier>("purchasing/suppliers", {
+                        method: "POST",
+                        body: JSON.stringify({
+                          code: supplierForm.code,
+                          name: supplierForm.name,
+                          email: supplierForm.email || undefined,
+                          phone: supplierForm.phone || undefined,
+                        }),
+                      });
+                      setCreatedSuppliers((prev) => [supplier, ...prev]);
+                      setPoForm((prev) => ({ ...prev, supplierId: supplier.id }));
+                      await load();
+                    } finally {
+                      setBusy(null);
                     }
-                  />
-                </label>
-                <label>
-                  {t("crm.detail.name", undefined, "Name")}
-                  <input
-                    value={supplierForm.name}
-                    onChange={(event) =>
-                      setSupplierForm((prev) => ({ ...prev, name: event.target.value }))
-                    }
-                  />
-                </label>
-                <label>
-                  {t("auth.email")}
-                  <input
-                    type="email"
-                    value={supplierForm.email}
-                    onChange={(event) =>
-                      setSupplierForm((prev) => ({ ...prev, email: event.target.value }))
-                    }
-                  />
-                </label>
-                <label>
-                  {t("crm.clients.phone", undefined, "Phone")}
-                  <input
-                    value={supplierForm.phone}
-                    onChange={(event) =>
-                      setSupplierForm((prev) => ({ ...prev, phone: event.target.value }))
-                    }
-                  />
-                </label>
-                <button type="submit" className="button primary" disabled={busy === "create-supplier"}>
-                  {busy === "create-supplier"
-                    ? t("crm.clients.creating", undefined, "Creating…")
-                    : t("purchasing.createSupplier", undefined, "Create supplier")}
-                </button>
-              </form>
-            </article>
+                  }}
+                >
+                  <label className="space-y-1">
+                    <span className="text-sm font-medium">{t("purchasing.supplierCode", undefined, "Supplier code")}</span>
+                    <Input
+                      value={supplierForm.code}
+                      onChange={(event) =>
+                        setSupplierForm((prev) => ({ ...prev, code: event.target.value }))
+                      }
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-sm font-medium">{t("crm.detail.name", undefined, "Name")}</span>
+                    <Input
+                      value={supplierForm.name}
+                      onChange={(event) =>
+                        setSupplierForm((prev) => ({ ...prev, name: event.target.value }))
+                      }
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-sm font-medium">{t("auth.email")}</span>
+                    <Input
+                      type="email"
+                      value={supplierForm.email}
+                      onChange={(event) =>
+                        setSupplierForm((prev) => ({ ...prev, email: event.target.value }))
+                      }
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-sm font-medium">{t("crm.clients.phone", undefined, "Phone")}</span>
+                    <Input
+                      value={supplierForm.phone}
+                      onChange={(event) =>
+                        setSupplierForm((prev) => ({ ...prev, phone: event.target.value }))
+                      }
+                    />
+                  </label>
+                  <Button type="submit" disabled={busy === "create-supplier"}>
+                    {busy === "create-supplier"
+                      ? t("crm.clients.creating", undefined, "Creating…")
+                      : t("purchasing.createSupplier", undefined, "Create supplier")}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
           ) : null}
 
           {hasPermission("purchasing.purchase_orders.write") ? (
-            <article className="card">
-              <div className="card-header">
-                <h2>{t("purchasing.createPurchaseOrder", undefined, "Create purchase order")}</h2>
-              </div>
-              <form
-                className="form-grid"
-                onSubmit={async (event: FormEvent<HTMLFormElement>) => {
-                  event.preventDefault();
-                  setBusy("create-po");
-                  try {
-                    await apiRequest("purchasing/purchase-orders", {
-                      method: "POST",
-                      body: JSON.stringify({
-                        supplierId: poForm.supplierId,
-                        warehouseId: poForm.warehouseId,
-                        items: poForm.lines.map((line) => ({
-                          productId: line.productId,
-                          quantityOrdered: Number(line.quantityOrdered),
-                          unitCost: Number(line.unitCost),
-                        })),
-                      }),
-                    });
-                    await load();
-                  } finally {
-                    setBusy(null);
-                  }
-                }}
-              >
-                <label>
-                  {t("purchasing.supplier", undefined, "Supplier")}
-                  <select
-                    value={poForm.supplierId}
-                    onChange={(event) =>
-                      setPoForm((prev) => ({ ...prev, supplierId: event.target.value }))
+            <Card>
+              <CardHeader>
+                <CardTitle>{t("purchasing.createPurchaseOrder", undefined, "Create purchase order")}</CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
+                <form
+                  className="space-y-4"
+                  onSubmit={async (event: FormEvent<HTMLFormElement>) => {
+                    event.preventDefault();
+                    setBusy("create-po");
+                    try {
+                      await apiRequest("purchasing/purchase-orders", {
+                        method: "POST",
+                        body: JSON.stringify({
+                          supplierId: poForm.supplierId,
+                          warehouseId: poForm.warehouseId,
+                          items: poForm.lines.map((line) => ({
+                            productId: line.productId,
+                            quantityOrdered: Number(line.quantityOrdered),
+                            unitCost: Number(line.unitCost),
+                          })),
+                        }),
+                      });
+                      await load();
+                    } finally {
+                      setBusy(null);
                     }
-                    required
-                  >
-                    <option value="">{t("purchasing.selectSupplier", undefined, "Select supplier")}</option>
-                    {supplierOptions.map((supplier) => (
-                      <option key={supplier.id} value={supplier.id}>
-                        {supplier.code} · {supplier.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  {t("inventory.warehouse", undefined, "Warehouse")}
-                  <select
-                    value={poForm.warehouseId}
-                    onChange={(event) =>
-                      setPoForm((prev) => ({ ...prev, warehouseId: event.target.value }))
-                    }
-                    required
-                  >
-                    <option value="">{t("purchasing.selectWarehouse", undefined, "Select warehouse")}</option>
-                    {warehouses.map((warehouse) => (
-                      <option key={warehouse.id} value={warehouse.id}>
-                        {warehouse.code} · {warehouse.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  }}
+                >
+                  <label className="space-y-1">
+                    <span className="text-sm font-medium">{t("purchasing.supplier", undefined, "Supplier")}</span>
+                    <select
+                      className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
+                      value={poForm.supplierId}
+                      onChange={(event) =>
+                        setPoForm((prev) => ({ ...prev, supplierId: event.target.value }))
+                      }
+                      required
+                    >
+                      <option value="">{t("purchasing.selectSupplier", undefined, "Select supplier")}</option>
+                      {supplierOptions.map((supplier) => (
+                        <option key={supplier.id} value={supplier.id}>
+                          {supplier.code} · {supplier.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-sm font-medium">{t("inventory.warehouse", undefined, "Warehouse")}</span>
+                    <select
+                      className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
+                      value={poForm.warehouseId}
+                      onChange={(event) =>
+                        setPoForm((prev) => ({ ...prev, warehouseId: event.target.value }))
+                      }
+                      required
+                    >
+                      <option value="">{t("purchasing.selectWarehouse", undefined, "Select warehouse")}</option>
+                      {warehouses.map((warehouse) => (
+                        <option key={warehouse.id} value={warehouse.id}>
+                          {warehouse.code} · {warehouse.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
 
-                <div className="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>{t("dashboard.product", undefined, "Product")}</th>
-                        <th>{t("sales.order.qty", undefined, "Qty")}</th>
-                        <th>{t("purchasing.unitCost", undefined, "Unit cost")}</th>
-                        <th></th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>{t("dashboard.product", undefined, "Product")}</TableHead>
+                        <TableHead>{t("sales.order.qty", undefined, "Qty")}</TableHead>
+                        <TableHead>{t("purchasing.unitCost", undefined, "Unit cost")}</TableHead>
+                        <TableHead></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {poForm.lines.map((line, index) => (
-                        <tr key={`line-${index}`}>
-                          <td>
+                        <TableRow key={`line-${index}`}>
+                          <TableCell>
                             <select
+                              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
                               value={line.productId}
                               onChange={(event) =>
                                 setPoForm((prev) => ({
@@ -436,9 +452,9 @@ export default function PurchasingPage() {
                                 </option>
                               ))}
                             </select>
-                          </td>
-                          <td>
-                            <input
+                          </TableCell>
+                          <TableCell>
+                            <Input
                               type="number"
                               min={1}
                               value={line.quantityOrdered}
@@ -456,9 +472,9 @@ export default function PurchasingPage() {
                                 }))
                               }
                             />
-                          </td>
-                          <td>
-                            <input
+                          </TableCell>
+                          <TableCell>
+                            <Input
                               type="number"
                               min={0}
                               step="0.01"
@@ -477,11 +493,12 @@ export default function PurchasingPage() {
                                 }))
                               }
                             />
-                          </td>
-                          <td>
-                            <button
+                          </TableCell>
+                          <TableCell>
+                            <Button
                               type="button"
-                              className="button small ghost"
+                              variant="ghost"
+                              size="sm"
                               onClick={() =>
                                 setPoForm((prev) => ({
                                   ...prev,
@@ -492,133 +509,136 @@ export default function PurchasingPage() {
                                 }))
                               }
                             >
+                              <Trash2 className="h-4 w-4" />
                               {t("app.remove")}
-                            </button>
-                          </td>
-                        </tr>
+                            </Button>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
-                </div>
+                    </TableBody>
+                  </Table>
 
-                <div className="row-actions">
-                  <button
-                    type="button"
-                    className="button ghost"
-                    onClick={() =>
-                      setPoForm((prev) => ({
-                        ...prev,
-                        lines: [
-                          ...prev.lines,
-                          {
-                            productId: products[0]?.id || "",
-                            quantityOrdered: 1,
-                            unitCost: 100,
-                          },
-                        ],
-                      }))
-                    }
-                  >
-                    {t("purchasing.addLine", undefined, "Add line")}
-                  </button>
-                  <button type="submit" className="button primary" disabled={busy === "create-po"}>
-                    {busy === "create-po"
-                      ? t("crm.clients.creating", undefined, "Creating…")
-                      : t("purchasing.createPo", undefined, "Create PO")}
-                  </button>
-                </div>
-              </form>
-            </article>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() =>
+                        setPoForm((prev) => ({
+                          ...prev,
+                          lines: [
+                            ...prev.lines,
+                            {
+                              productId: products[0]?.id || "",
+                              quantityOrdered: 1,
+                              unitCost: 100,
+                            },
+                          ],
+                        }))
+                      }
+                    >
+                      <Plus className="mr-2 h-4 w-4" />
+                      {t("purchasing.addLine", undefined, "Add line")}
+                    </Button>
+                    <Button type="submit" disabled={busy === "create-po"}>
+                      {busy === "create-po"
+                        ? t("crm.clients.creating", undefined, "Creating…")
+                        : t("purchasing.createPo", undefined, "Create PO")}
+                    </Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
           ) : null}
         </section>
 
         {hasPermission("purchasing.receipts.write") ? (
-          <section className="card">
-            <div className="card-header">
-              <h2>{t("purchasing.receivePurchaseOrder", undefined, "Receive purchase order")}</h2>
-            </div>
-            <div className="form-grid">
-              <label>
-                {t("purchasing.purchaseOrder", undefined, "Purchase order")}
-                <select
-                  value={selectedPoId}
-                  onChange={(event) => {
-                    setSelectedPoId(event.target.value);
-                    setReceiveQuantities({});
-                    setSerialDraft({});
-                  }}
-                >
-                  <option value="">{t("purchasing.selectPo", undefined, "Select PO")}</option>
-                  {purchaseOrders.map((po) => (
-                    <option key={po.id} value={po.id}>
-                      {po.poNumber} · {translateCode(t, "status", po.status, po.status)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("purchasing.receivePurchaseOrder", undefined, "Receive purchase order")}</CardTitle>
+            </CardHeader>
+            <CardContent className="p-6">
+              <div className="space-y-4">
+                <label className="space-y-1">
+                  <span className="text-sm font-medium">{t("purchasing.purchaseOrder", undefined, "Purchase order")}</span>
+                  <select
+                    className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
+                    value={selectedPoId}
+                    onChange={(event) => {
+                      setSelectedPoId(event.target.value);
+                      setReceiveQuantities({});
+                      setSerialDraft({});
+                    }}
+                  >
+                    <option value="">{t("purchasing.selectPo", undefined, "Select PO")}</option>
+                    {purchaseOrders.map((po) => (
+                      <option key={po.id} value={po.id}>
+                        {po.poNumber} · {translateCode(t, "status", po.status, po.status)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-              {selectedPo ? (
-                <form
-                  className="form-grid"
-                  onSubmit={async (event) => {
-                    event.preventDefault();
-                    setBusy("receive");
-                    try {
-                      const lines = selectedPo.items
-                        .map((item) => {
-                          const remaining = item.quantityOrdered - item.quantityReceived;
-                          const qty = Number(receiveQuantities[item.id] ?? remaining);
-                          if (qty <= 0) return null;
+                {selectedPo ? (
+                  <form
+                    className="space-y-4"
+                    onSubmit={async (event) => {
+                      event.preventDefault();
+                      setBusy("receive");
+                      try {
+                        const lines = selectedPo.items
+                          .map((item) => {
+                            const remaining = item.quantityOrdered - item.quantityReceived;
+                            const qty = Number(receiveQuantities[item.id] ?? remaining);
+                            if (qty <= 0) return null;
 
-                          const serialNumbers = serialDraft[item.id]
-                            ? serialDraft[item.id]
-                                .split(",")
-                                .map((value) => value.trim())
-                                .filter(Boolean)
-                            : undefined;
+                            const serialNumbers = serialDraft[item.id]
+                              ? serialDraft[item.id]
+                                  .split(",")
+                                  .map((value) => value.trim())
+                                  .filter(Boolean)
+                              : undefined;
 
-                          return {
-                            purchaseOrderItemId: item.id,
-                            quantity: qty,
-                            serialNumbers,
-                          };
-                        })
-                        .filter((line): line is NonNullable<typeof line> => Boolean(line));
+                            return {
+                              purchaseOrderItemId: item.id,
+                              quantity: qty,
+                              serialNumbers,
+                            };
+                          })
+                          .filter((line): line is NonNullable<typeof line> => Boolean(line));
 
-                      await apiRequest(`purchasing/purchase-orders/${selectedPo.id}/receive`, {
-                        method: "POST",
-                        body: JSON.stringify({ lines }),
-                        headers: { "idempotency-key": `receive-${selectedPo.id}-${Date.now()}` },
-                      });
-                      await load();
-                    } finally {
-                      setBusy(null);
-                    }
-                  }}
-                >
-                  <div className="table-wrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>{t("dashboard.product", undefined, "Product")}</th>
-                          <th>{t("purchasing.ordered", undefined, "Ordered")}</th>
-                          <th>{t("purchasing.received", undefined, "Received")}</th>
-                          <th>{t("purchasing.remaining", undefined, "Remaining")}</th>
-                          <th>{t("purchasing.receiveNow", undefined, "Receive now")}</th>
-                          <th>{t("purchasing.serialNumbers", undefined, "Serial numbers")}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
+                        await apiRequest(`purchasing/purchase-orders/${selectedPo.id}/receive`, {
+                          method: "POST",
+                          body: JSON.stringify({ lines }),
+                          headers: { "idempotency-key": `receive-${selectedPo.id}-${Date.now()}` },
+                        });
+                        await load();
+                      } finally {
+                        setBusy(null);
+                      }
+                    }}
+                  >
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>{t("dashboard.product", undefined, "Product")}</TableHead>
+                          <TableHead>{t("purchasing.ordered", undefined, "Ordered")}</TableHead>
+                          <TableHead>{t("purchasing.received", undefined, "Received")}</TableHead>
+                          <TableHead>{t("purchasing.remaining", undefined, "Remaining")}</TableHead>
+                          <TableHead>{t("purchasing.receiveNow", undefined, "Receive now")}</TableHead>
+                          <TableHead>{t("purchasing.serialNumbers", undefined, "Serial numbers")}</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {selectedPo.items.map((item) => {
                           const remaining = item.quantityOrdered - item.quantityReceived;
                           return (
-                            <tr key={item.id}>
-                              <td>{item.product?.name || item.productId}</td>
-                              <td>{item.quantityOrdered}</td>
-                              <td>{item.quantityReceived}</td>
-                              <td>{remaining}</td>
-                              <td>
-                                <input
+                            <TableRow key={item.id}>
+                              <TableCell>{item.product?.name || item.productId}</TableCell>
+                              <TableCell>{item.quantityOrdered}</TableCell>
+                              <TableCell>{item.quantityReceived}</TableCell>
+                              <TableCell>{remaining}</TableCell>
+                              <TableCell>
+                                <Input
                                   type="number"
                                   min={0}
                                   max={remaining}
@@ -630,9 +650,9 @@ export default function PurchasingPage() {
                                     }))
                                   }
                                 />
-                              </td>
-                              <td>
-                                <input
+                              </TableCell>
+                              <TableCell>
+                                <Input
                                   placeholder={t(
                                     "purchasing.serialPlaceholder",
                                     undefined,
@@ -646,27 +666,29 @@ export default function PurchasingPage() {
                                     }))
                                   }
                                 />
-                              </td>
-                            </tr>
+                              </TableCell>
+                            </TableRow>
                           );
                         })}
-                      </tbody>
-                    </table>
-                  </div>
+                      </TableBody>
+                    </Table>
 
-                  <button type="submit" className="button primary" disabled={busy === "receive"}>
-                    {busy === "receive"
-                      ? t("purchasing.receiving", undefined, "Receiving…")
-                      : t("purchasing.postGoodsReceipt", undefined, "Post goods receipt")}
-                  </button>
-                </form>
-              ) : (
-                <div className="state-card">
-                  {t("purchasing.selectPurchaseOrderToReceive", undefined, "Select a purchase order to receive.")}
-                </div>
-              )}
-            </div>
-          </section>
+                    <Button type="submit" disabled={busy === "receive"}>
+                      {busy === "receive"
+                        ? t("purchasing.receiving", undefined, "Receiving…")
+                        : t("purchasing.postGoodsReceipt", undefined, "Post goods receipt")}
+                    </Button>
+                  </form>
+                ) : (
+                  <Card className="border-dashed">
+                    <CardContent className="p-4 text-muted-foreground">
+                      {t("purchasing.selectPurchaseOrderToReceive", undefined, "Select a purchase order to receive.")}
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+            </CardContent>
+          </Card>
         ) : null}
       </div>
     </PermissionGate>

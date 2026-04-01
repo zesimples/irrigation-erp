@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { Settings } from "lucide-react";
 import { ModuleHeader } from "@/components/ui/module-header";
+import { Card, CardContent } from "@/components/ui/card";
 
 const LINKS = [
   {
@@ -33,17 +35,21 @@ const LINKS = [
 
 export default function HybridAdminSettingsPage() {
   return (
-    <div className="page-grid">
+    <div className="space-y-6">
       <ModuleHeader
         title="Hybrid Admin Workspace"
         subtitle="Low-risk office modules migrated to reusable scaffold patterns"
       />
 
-      <div className="action-grid">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {LINKS.map((entry) => (
-          <Link key={entry.href} href={entry.href} className="action-card">
-            <strong>{entry.title}</strong>
-            <span className="muted">{entry.description}</span>
+          <Link key={entry.href} href={entry.href} className="block">
+            <Card className="rounded-lg border p-3 bg-muted space-y-2 hover:border-primary/50 transition-colors h-full">
+              <CardContent className="p-0">
+                <strong>{entry.title}</strong>
+                <span className="text-muted-foreground text-sm block">{entry.description}</span>
+              </CardContent>
+            </Card>
           </Link>
         ))}
       </div>

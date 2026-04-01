@@ -1,6 +1,9 @@
 "use client";
 
 import { useI18n } from "@/components/providers/i18n-provider";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Save } from "lucide-react";
 
 interface AdminRecordFormProps {
   title: string;
@@ -22,23 +25,24 @@ export function AdminRecordForm({
   const { t } = useI18n();
 
   return (
-    <div className="card">
-      <div className="card-header">
-        <div>
-          <h2>{title}</h2>
-          {subtitle ? <span>{subtitle}</span> : null}
-        </div>
-      </div>
-      <form className="form-grid" onSubmit={onSubmit}>
-        {children}
-        <div className="row-actions">
-          <button type="submit" className="button primary" disabled={Boolean(saving)}>
-            {saving
-              ? t("adminScaffold.saving", undefined, "Saving...")
-              : submitLabel ?? t("adminScaffold.saveRecord", undefined, "Save record")}
-          </button>
-        </div>
-      </form>
-    </div>
+    <Card>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        {subtitle ? <CardDescription>{subtitle}</CardDescription> : null}
+      </CardHeader>
+      <CardContent>
+        <form className="space-y-4" onSubmit={onSubmit}>
+          {children}
+          <div className="flex items-center gap-2 pt-2">
+            <Button type="submit" disabled={Boolean(saving)}>
+              <Save className="h-4 w-4 mr-1" />
+              {saving
+                ? t("adminScaffold.saving", undefined, "Saving...")
+                : submitLabel ?? t("adminScaffold.saveRecord", undefined, "Save record")}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
   );
 }
