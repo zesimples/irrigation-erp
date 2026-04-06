@@ -2,7 +2,9 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { JobStatus, Prisma } from '@prisma/client';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { BillingEngineService } from '../billing-engine/billing-engine.service';
 import { KpiSnapshotsService } from '../kpi-snapshots/kpi-snapshots.service';
+import { LicensingService } from '../licensing/licensing.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 interface JobPayloadMap {
@@ -13,6 +15,12 @@ interface JobPayloadMap {
   REFRESH_KPI_SNAPSHOT: {
     reason: string;
   };
+  SETUP_BILLING_SCHEDULE: {
+    installedAssetId: string;
+    installationDate: string;
+  };
+  ADVANCE_BILLING_CYCLES: Record<string, never>;
+  CHECK_LICENSE_SUSPENSION: Record<string, never>;
 }
 
 @Injectable()
@@ -25,6 +33,8 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     private readonly kpiSnapshotsService: KpiSnapshotsService,
+    private readonly billingEngineService: BillingEngineService,
+    private readonly licensingService: LicensingService,
   ) {}
 
   onModuleInit() {
@@ -211,6 +221,39 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
       };
     }
 
+    if (type === 'SETUP_BILLING_SCHEDULE') {
+      const input = payload as JobPayloadMap['SETUP_BILLING_SCHEDULE'];
+      const result = await this.billingEngineService.setupBillingSchedule(
+        input.installedAssetId,
+        new Date(input.installationDate),
+      );
+      return result;
+    }
+
+    if (type === 'ADVANCE_BILLING_CYCLES') {
+      const result = await this.billingEngineService.advanceBillingCycles();
+      return result;
+    }
+
+    if (type === 'CHECK_LICENSE_SUSPENSION') {
+      const result = await this.licensingService.runSuspensionCheck();
+      return result;
+    }
+
     throw new Error(`Unknown job type: ${type}`);
+  }
+
+  /**
+   * Enqueue the daily ADVANCE_BILLING_CYCLES job (idempotent — safe to call from a cron trigger).
+   */
+  async enqueueDailyBillingAdvance() {
+    return this.enqueue('ADVANCE_BILLING_CYCLES', {}, undefined, { maxAttempts: 3 });
+  }
+
+  /**
+   * Enqueue the daily CHECK_LICENSE_SUSPENSION job (idempotent).
+   */
+  async enqueueDailyLicenseSuspensionCheck() {
+    return this.enqueue('CHECK_LICENSE_SUSPENSION', {}, undefined, { maxAttempts: 3 });
   }
 }

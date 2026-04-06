@@ -288,6 +288,9 @@ model User {
   calibrationEvents     InstalledAssetCalibration[] @relation("AssetCalibrationPerformedBy")
   requestedSyncRuns     EquipmentSyncRun[]          @relation("EquipmentSyncRunRequestedBy")
   resolvedQuarantines   EquipmentDataQuarantine[]   @relation("EquipmentDataQuarantineResolvedBy")
+  simSwaps              SimSwapHistory[]             @relation("SimSwapActor")
+  interventions         Intervention[]               @relation("InterventionTechnician")
+  createdProposals      Proposal[]                   @relation("ProposalCreatedBy")
 }
 
 model Role {
@@ -480,6 +483,8 @@ model Customer {
   telemetryDevices    TelemetryDevice[]
   telemetryAlertRules TelemetryAlertRule[]
   serviceContracts    ServiceContract[]
+  proposals           Proposal[]
+  appLicenses         AppLicense[]
 }
 
 model CustomerContact {
@@ -532,6 +537,10 @@ model Product {
   reorderPoint   Int             @default(0)
   active         Boolean         @default(true)
   createdAt      DateTime        @default(now())
+  // Module D — Inventory Cross-Reference Enrichment
+  manufacturer   String?
+  oemModel       String?
+  leadTimeDays   Int?
 
   quotationItems     QuotationItem[]
   salesOrderItems    SalesOrderItem[]
@@ -546,6 +555,7 @@ model Product {
   reorderRules       StockReorderRule[]
   stockAlerts        StockAlert[]
   quoteBundleItems   QuoteBundleTemplateItem[]
+  proposalLineItems  ProposalLineItem[]
 }
 
 model Warehouse {
@@ -902,6 +912,7 @@ model WorkOrder {
   closeReport              WorkOrderCloseReport?
   triggeredTelemetryAlerts TelemetryAlertEvent[]  @relation("TelemetryAlertTriggeredWorkOrder")
   contractVisits           ServiceContractVisit[]
+  interventions            Intervention[]
 
   @@index([serviceContractId])
 }
@@ -936,6 +947,10 @@ model InstalledAsset {
   calibrationIntervalDays Int?
   status                  AssetStatus @default(ACTIVE)
   createdAt               DateTime    @default(now())
+  // Module A — SIM Card Lifecycle
+  simIccid                String?     @unique
+  installationDate        DateTime?
+  warrantyMonths          Int         @default(12)
 
   customer              Customer                    @relation(fields: [customerId], references: [id])
   site                  CustomerSite?               @relation(fields: [siteId], references: [id])
@@ -947,6 +962,11 @@ model InstalledAsset {
   maintenanceWorkOrders WorkOrder[]
   telemetryDevice       TelemetryDevice?
   calibrationHistory    InstalledAssetCalibration[]
+  simCard               SimCard?                    @relation(fields: [simIccid], references: [iccid], onDelete: SetNull)
+  simSwapHistory        SimSwapHistory[]
+  billingSchedule       BillingSchedule?
+  interventions         Intervention[]
+  appLicense            AppLicense?
 }
 
 model AssetHistoryEvent {
@@ -1454,4 +1474,232 @@ model UpgradeRun {
   actor User? @relation("UpgradeRunActor", fields: [actorId], references: [id], onDelete: SetNull)
 
   @@index([status, startedAt])
+}
+
+// ─── Module A — SIM Card Lifecycle ───────────────────────────────────────────
+
+enum SimCardStatus {
+  ACTIVE
+  SUSPENDED
+  RETIRED
+}
+
+model SimCard {
+  iccid    String        @id
+  carrier  String?
+  dataPlan String?
+  status   SimCardStatus @default(ACTIVE)
+
+  installedAsset InstalledAsset?
+}
+
+model SimSwapHistory {
+  id               String   @id @default(uuid())
+  installedAssetId String
+  oldIccid         String?
+  newIccid         String?
+  swappedAt        DateTime @default(now())
+  swappedById      String?
+
+  installedAsset InstalledAsset @relation(fields: [installedAssetId], references: [id], onDelete: Cascade)
+  swappedBy      User?          @relation("SimSwapActor", fields: [swappedById], references: [id], onDelete: SetNull)
+
+  @@index([installedAssetId, swappedAt])
+}
+
+// ─── Module B — Deferred Billing Engine ──────────────────────────────────────
+
+enum BillingRecurrence {
+  ANNUAL
+}
+
+enum BillingScheduleStatus {
+  ACTIVE
+  PAUSED
+  CANCELLED
+}
+
+enum InvoiceLineStatus {
+  PENDING
+  BILLED
+  WAIVED
+  SKIPPED
+}
+
+model ServiceFeeCatalogue {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  name      String
+  unitPrice Decimal  @db.Decimal(14, 2)
+  currency  String   @default("EUR")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  scheduleItems BillingScheduleItem[]
+  invoiceLines  AnnualFeeInvoiceLine[]
+}
+
+model BillingSchedule {
+  id               String                @id @default(uuid())
+  installedAssetId String                @unique
+  nextDueDate      DateTime
+  recurrence       BillingRecurrence     @default(ANNUAL)
+  status           BillingScheduleStatus @default(ACTIVE)
+  createdAt        DateTime              @default(now())
+  pausedAt         DateTime?
+  cancelledAt      DateTime?
+  cancelReason     String?
+
+  installedAsset InstalledAsset        @relation(fields: [installedAssetId], references: [id], onDelete: Cascade)
+  items          BillingScheduleItem[]
+  invoiceLines   AnnualFeeInvoiceLine[]
+
+  @@index([status, nextDueDate])
+}
+
+model BillingScheduleItem {
+  id             String @id @default(uuid())
+  scheduleId     String
+  feeCatalogueId String
+  quantity       Int    @default(1)
+
+  schedule     BillingSchedule     @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  feeCatalogue ServiceFeeCatalogue @relation(fields: [feeCatalogueId], references: [id])
+
+  @@index([scheduleId])
+}
+
+model AnnualFeeInvoiceLine {
+  id             String            @id @default(uuid())
+  scheduleId     String
+  feeCatalogueId String
+  dueDate        DateTime
+  unitPrice      Decimal           @db.Decimal(14, 2)
+  status         InvoiceLineStatus @default(PENDING)
+  skippedReason  String?
+  generatedAt    DateTime          @default(now())
+  billedAt       DateTime?
+
+  schedule     BillingSchedule     @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  feeCatalogue ServiceFeeCatalogue @relation(fields: [feeCatalogueId], references: [id])
+
+  @@index([scheduleId, dueDate])
+  @@index([status, dueDate])
+}
+
+// ─── Module C — Intervention Tracking & Versioned Quoting ────────────────────
+
+enum InterventionType {
+  PREVENTIVE
+  CORRECTIVE
+  ACCIDENT
+}
+
+enum ProposalStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+}
+
+model Intervention {
+  id                String           @id @default(uuid())
+  installedAssetId  String
+  workOrderId       String?
+  type              InterventionType
+  description       String
+  damageDescription String?
+  attachments       Json?
+  technicianId      String?
+  createdAt         DateTime         @default(now())
+
+  installedAsset InstalledAsset @relation(fields: [installedAssetId], references: [id])
+  workOrder      WorkOrder?     @relation(fields: [workOrderId], references: [id], onDelete: SetNull)
+  technician     User?          @relation("InterventionTechnician", fields: [technicianId], references: [id], onDelete: SetNull)
+  proposals      Proposal[]
+
+  @@index([installedAssetId, createdAt])
+  @@index([workOrderId])
+}
+
+model Proposal {
+  id             String         @id @default(uuid())
+  proposalNumber String
+  version        Int            @default(1)
+  interventionId String?
+  customerId     String
+  status         ProposalStatus @default(DRAFT)
+  currency       String         @default("EUR")
+  notes          String?
+  totalNet       Decimal        @db.Decimal(14, 2)
+  totalGross     Decimal        @db.Decimal(14, 2)
+  createdById    String
+  archivedAt     DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  intervention Intervention?    @relation(fields: [interventionId], references: [id], onDelete: SetNull)
+  customer     Customer         @relation(fields: [customerId], references: [id])
+  createdBy    User             @relation("ProposalCreatedBy", fields: [createdById], references: [id])
+  lineItems    ProposalLineItem[]
+
+  @@unique([proposalNumber, version])
+  @@index([customerId, status, createdAt])
+  @@index([interventionId])
+}
+
+model ProposalLineItem {
+  id                  String  @id @default(uuid())
+  proposalId          String
+  productId           String?
+  descriptionSnapshot String
+  quantity            Int
+  unitPrice           Decimal @db.Decimal(14, 2)
+  isPriceOverridden   Boolean @default(false)
+  taxRate             Decimal @db.Decimal(5, 2)
+  discountPct         Decimal @default(0) @db.Decimal(5, 2)
+  lineTotal           Decimal @db.Decimal(14, 2)
+
+  proposal Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  product  Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([proposalId])
+}
+
+// ─── Module E — Software Licensing Enforcement ───────────────────────────────
+
+enum LicenseStatus {
+  ACTIVE
+  SUSPENDED
+  REVOKED
+}
+
+model AppLicense {
+  id               String        @id @default(uuid())
+  customerId       String
+  installedAssetId String        @unique
+  status           LicenseStatus @default(ACTIVE)
+  activatedAt      DateTime      @default(now())
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  customer       Customer             @relation(fields: [customerId], references: [id])
+  installedAsset InstalledAsset       @relation(fields: [installedAssetId], references: [id], onDelete: Cascade)
+  transitions    LicenseTransitionLog[]
+
+  @@index([customerId, status])
+}
+
+model LicenseTransitionLog {
+  id          String        @id @default(uuid())
+  licenseId   String
+  oldStatus   LicenseStatus
+  newStatus   LicenseStatus
+  reason      String
+  triggeredAt DateTime      @default(now())
+
+  license AppLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([licenseId, triggeredAt])
 }

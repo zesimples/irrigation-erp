@@ -27,6 +27,12 @@ export const NAV_ITEMS: NavItem[] = [
     permissions: ["inventory.stock.read"],
   },
   {
+    label: "SIM Lifecycle",
+    href: "/sim-lifecycle",
+    icon: "📡",
+    permissions: ["installed_assets.read"],
+  },
+  {
     label: "Work Orders",
     href: "/field-service/work-orders",
     icon: "🛠️",
@@ -61,6 +67,30 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/settings/admin",
     icon: "🧩",
     roles: ["ADMIN"],
+  },
+  {
+    label: "Inventory Enrichment",
+    href: "/inventory-enrichment",
+    icon: "🔬",
+    permissions: ["inventory.read"],
+  },
+  {
+    label: "Billing Engine",
+    href: "/billing-engine",
+    icon: "💶",
+    permissions: ["billing.read"],
+  },
+  {
+    label: "Interventions",
+    href: "/interventions",
+    icon: "🔧",
+    permissions: ["interventions.read"],
+  },
+  {
+    label: "Licensing",
+    href: "/licensing",
+    icon: "🔑",
+    permissions: ["licensing.read"],
   },
   { label: "Seeded Demo", href: "/demo", icon: "🧭", roles: ["ADMIN"] },
 ];

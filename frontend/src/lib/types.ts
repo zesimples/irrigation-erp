@@ -715,3 +715,181 @@ export interface ApiErrorPayload {
   message: string | string[];
   error?: string;
 }
+
+// ─── Module D — Inventory Enrichment ─────────────────────────────────────────
+
+export interface EnrichedProduct {
+  id: string;
+  sku: string;
+  name: string;
+  description?: string;
+  category: string;
+  unitOfMeasure: string;
+  active: boolean;
+  reorderPoint: number;
+  manufacturer?: string | null;
+  oemModel?: string | null;
+  leadTimeDays?: number | null;
+  marginPct?: number | null;
+}
+
+export interface EnrichedStockAlert {
+  id: string;
+  productId: string;
+  locationId: string;
+  threshold: number;
+  availableQuantity: number;
+  status: "OPEN" | "ACKNOWLEDGED" | "RESOLVED";
+  message?: string;
+  leadTimeDays?: number | null;
+  leadTimeMessage?: string | null;
+  product: { id: string; sku: string; name: string; manufacturer?: string | null };
+  location: { code: string; name: string };
+  createdAt: string;
+}
+
+// ─── Module A — SIM Lifecycle ─────────────────────────────────────────────────
+
+export interface SimCard {
+  iccid: string;
+  carrier?: string | null;
+  dataPlan?: string | null;
+  status: "ACTIVE" | "SUSPENDED" | "RETIRED";
+  installedAsset?: { id: string; assetTag: string; installationDate?: string | null } | null;
+  swapHistory?: SimSwapEvent[];
+}
+
+export interface SimSwapEvent {
+  id: string;
+  installedAssetId: string;
+  oldIccid?: string | null;
+  newIccid?: string | null;
+  swappedAt: string;
+  swappedBy?: { id: string; fullName: string } | null;
+}
+
+export interface ConnectivityAnomaly {
+  assetId: string;
+  assetTag: string;
+  simIccid?: string | null;
+  simStatus?: string;
+  deviceLastSeen?: string | null;
+  anomaly: string;
+}
+
+// ─── Module B — Billing Engine ───────────────────────────────────────────────
+
+export interface ServiceFeeCatalogue {
+  id: string;
+  code: string;
+  name: string;
+  unitPrice: Numeric;
+  currency: string;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface BillingSchedule {
+  id: string;
+  installedAssetId: string;
+  nextDueDate: string;
+  recurrence: "ANNUAL";
+  status: "ACTIVE" | "PAUSED" | "CANCELLED";
+  createdAt: string;
+  pausedAt?: string | null;
+  cancelledAt?: string | null;
+  cancelReason?: string | null;
+  installedAsset?: { id: string; assetTag: string; customerId: string };
+  items?: Array<{ id: string; quantity: number; feeCatalogue: ServiceFeeCatalogue }>;
+  invoiceLines?: AnnualFeeInvoiceLine[];
+}
+
+export interface AnnualFeeInvoiceLine {
+  id: string;
+  scheduleId: string;
+  feeCatalogueId: string;
+  dueDate: string;
+  unitPrice: Numeric;
+  status: "PENDING" | "BILLED" | "WAIVED" | "SKIPPED";
+  skippedReason?: string | null;
+  generatedAt: string;
+  billedAt?: string | null;
+  feeCatalogue?: ServiceFeeCatalogue;
+  schedule?: {
+    installedAsset?: { id: string; assetTag: string; customerId: string };
+  };
+}
+
+// ─── Module C — Interventions & Proposals ────────────────────────────────────
+
+export interface Intervention {
+  id: string;
+  installedAssetId: string;
+  workOrderId?: string | null;
+  type: "PREVENTIVE" | "CORRECTIVE" | "ACCIDENT";
+  description: string;
+  damageDescription?: string | null;
+  attachments?: string[] | null;
+  technicianId?: string | null;
+  createdAt: string;
+  installedAsset?: { id: string; assetTag: string };
+  workOrder?: { id: string; workOrderNumber: string } | null;
+  technician?: { id: string; fullName: string } | null;
+  proposals?: Array<{ id: string; proposalNumber: string; version: number; status: string }>;
+}
+
+export interface Proposal {
+  id: string;
+  proposalNumber: string;
+  version: number;
+  interventionId?: string | null;
+  customerId: string;
+  status: "DRAFT" | "SENT" | "ACCEPTED" | "REJECTED";
+  currency: string;
+  notes?: string | null;
+  totalNet: Numeric;
+  totalGross: Numeric;
+  archivedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  customer?: { id: string; code: string; legalName: string };
+  intervention?: { id: string; type: string } | null;
+  lineItems?: ProposalLineItem[];
+}
+
+export interface ProposalLineItem {
+  id: string;
+  proposalId: string;
+  productId?: string | null;
+  descriptionSnapshot: string;
+  quantity: number;
+  unitPrice: Numeric;
+  isPriceOverridden: boolean;
+  taxRate: Numeric;
+  discountPct: Numeric;
+  lineTotal: Numeric;
+  product?: { id: string; sku: string; name: string } | null;
+}
+
+// ─── Module E — Software Licensing ───────────────────────────────────────────
+
+export interface AppLicense {
+  id: string;
+  customerId: string;
+  installedAssetId: string;
+  status: "ACTIVE" | "SUSPENDED" | "REVOKED";
+  activatedAt: string;
+  createdAt: string;
+  customer?: { id: string; code: string; legalName: string };
+  installedAsset?: { id: string; assetTag: string };
+  transitions?: LicenseTransitionEntry[];
+}
+
+export interface LicenseTransitionEntry {
+  id: string;
+  licenseId: string;
+  oldStatus: string;
+  newStatus: string;
+  reason: string;
+  triggeredAt: string;
+}

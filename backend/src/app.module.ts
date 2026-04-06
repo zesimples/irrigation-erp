@@ -31,6 +31,12 @@ import { TimelineModule } from './timeline/timeline.module';
 import { TelemetryModule } from './telemetry/telemetry.module';
 import { UpgradesModule } from './upgrades/upgrades.module';
 import { WorkflowsModule } from './workflows/workflows.module';
+// New extension modules (A–E)
+import { BillingEngineModule } from './billing-engine/billing-engine.module';
+import { InterventionsModule } from './interventions/interventions.module';
+import { InventoryEnrichmentModule } from './inventory-enrichment/inventory-enrichment.module';
+import { LicensingModule } from './licensing/licensing.module';
+import { SimLifecycleModule } from './sim-lifecycle/sim-lifecycle.module';
 
 @Module({
   imports: [
@@ -65,6 +71,12 @@ import { WorkflowsModule } from './workflows/workflows.module';
     TelemetryModule,
     DataInteroperabilityModule,
     WorkflowsModule,
+    // Extension modules A–E
+    InventoryEnrichmentModule,
+    SimLifecycleModule,
+    BillingEngineModule,
+    InterventionsModule,
+    LicensingModule,
   ],
   controllers: [HealthController],
   providers: [

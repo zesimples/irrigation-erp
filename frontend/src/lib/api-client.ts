@@ -3,13 +3,20 @@ import {
   AdminScaffoldEntity,
   Quotation,
   AdminScaffoldListResponse,
+  AnnualFeeInvoiceLine,
+  AppLicense,
   AuthLoginOutcome,
   AuthUser,
+  BillingSchedule,
+  ConnectivityAnomaly,
   Customer,
   DomainFilter,
+  EnrichedProduct,
+  EnrichedStockAlert,
   EquipmentDataQuarantineRecord,
   EquipmentSyncRun,
   InstalledAsset,
+  Intervention,
   InventoryBalance,
   IrrigationKpiSnapshot,
   JobRecord,
@@ -18,11 +25,14 @@ import {
   OfficeInteropImportResult,
   OfficeInteropValidationResult,
   PasswordPolicy,
+  Proposal,
   PurchaseOrder,
   QuoteBundleTemplate,
   ReorderRecommendation,
   SalesOrder,
   ServiceContract,
+  ServiceFeeCatalogue,
+  SimCard,
   StockAlert,
   StockLocation,
   TimelineEntry,
@@ -448,4 +458,128 @@ export const api = {
     apiRequest<StockLocation>(`field-service/technicians/${userId}/van-location`, {
       method: "POST",
     }),
+
+  // ─── Module D — Inventory Enrichment ───────────────────────────────────────
+  listEnrichedProducts: () => apiRequest<EnrichedProduct[]>("inventory-enrichment/products"),
+  updateProductEnrichment: (productId: string, payload: { manufacturer?: string; oemModel?: string; leadTimeDays?: number }) =>
+    apiRequest<EnrichedProduct>(`inventory-enrichment/products/${productId}/enrichment`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  listEnrichedStockAlerts: () => apiRequest<EnrichedStockAlert[]>("inventory-enrichment/stock-alerts"),
+
+  // ─── Module A — SIM Lifecycle ───────────────────────────────────────────────
+  listSims: () => apiRequest<SimCard[]>("sim-lifecycle/sims"),
+  getSim: (iccid: string) => apiRequest<SimCard>(`sim-lifecycle/sims/${iccid}`),
+  createSim: (payload: { iccid: string; carrier?: string; dataPlan?: string; status?: string }) =>
+    apiRequest<SimCard>("sim-lifecycle/sims", { method: "POST", body: JSON.stringify(payload) }),
+  updateSimStatus: (iccid: string, status: string) =>
+    apiRequest<SimCard>(`sim-lifecycle/sims/${iccid}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
+  assignSim: (assetId: string, iccid: string) =>
+    apiRequest<InstalledAsset>(`sim-lifecycle/assets/${assetId}/assign-sim`, {
+      method: "POST",
+      body: JSON.stringify({ iccid }),
+    }),
+  unassignSim: (assetId: string) =>
+    apiRequest<{ assetId: string; unassignedIccid: string }>(`sim-lifecycle/assets/${assetId}/sim`, {
+      method: "DELETE",
+    }),
+  getSimHistory: (assetId: string) =>
+    apiRequest<{ id: string; oldIccid: string | null; newIccid: string | null; swappedAt: string; swappedBy?: { id: string; fullName: string } | null }[]>(
+      `sim-lifecycle/assets/${assetId}/sim-history`,
+    ),
+  setInstallationDate: (assetId: string, payload: { installationDate: string; warrantyMonths?: number }) =>
+    apiRequest<InstalledAsset>(`sim-lifecycle/assets/${assetId}/installation-date`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  listConnectivityAnomalies: () => apiRequest<ConnectivityAnomaly[]>("sim-lifecycle/connectivity-anomalies"),
+
+  // ─── Module B — Billing Engine ─────────────────────────────────────────────
+  listFeeCatalogue: () => apiRequest<ServiceFeeCatalogue[]>("billing-engine/fees"),
+  createFeeCatalogue: (payload: { code: string; name: string; unitPrice: number; currency?: string }) =>
+    apiRequest<ServiceFeeCatalogue>("billing-engine/fees", { method: "POST", body: JSON.stringify(payload) }),
+  updateFeeCatalogue: (id: string, payload: { name?: string; unitPrice?: number; active?: boolean }) =>
+    apiRequest<ServiceFeeCatalogue>(`billing-engine/fees/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  getBillingSchedule: (assetId: string) =>
+    apiRequest<BillingSchedule | null>(`billing-engine/schedules/asset/${assetId}`),
+  pauseBillingSchedule: (assetId: string, reason?: string) =>
+    apiRequest<BillingSchedule>(`billing-engine/schedules/asset/${assetId}/pause`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+  resumeBillingSchedule: (assetId: string, nextDueDate?: string) =>
+    apiRequest<BillingSchedule>(`billing-engine/schedules/asset/${assetId}/resume`, {
+      method: "POST",
+      body: JSON.stringify({ nextDueDate }),
+    }),
+  cancelBillingSchedule: (assetId: string, reason?: string) =>
+    apiRequest<BillingSchedule>(`billing-engine/schedules/asset/${assetId}/cancel`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+  listPendingInvoiceLines: () => apiRequest<AnnualFeeInvoiceLine[]>("billing-engine/invoice-lines/pending"),
+
+  // ─── Module C — Interventions & Proposals ──────────────────────────────────
+  listInterventions: (assetId?: string) =>
+    apiRequest<Intervention[]>("interventions", { query: { assetId } }),
+  getIntervention: (id: string) => apiRequest<Intervention>(`interventions/${id}`),
+  createIntervention: (payload: {
+    installedAssetId: string;
+    workOrderId?: string;
+    type: string;
+    description: string;
+    damageDescription?: string;
+    attachments?: string[];
+  }) =>
+    apiRequest<Intervention>("interventions", { method: "POST", body: JSON.stringify(payload) }),
+  listProposals: (customerId?: string) =>
+    apiRequest<Proposal[]>(`interventions/proposals/by-customer/${customerId ?? "all"}`),
+  getProposal: (id: string) => apiRequest<Proposal>(`interventions/proposals/${id}`),
+  createProposal: (payload: {
+    interventionId?: string;
+    customerId: string;
+    currency?: string;
+    notes?: string;
+    lineItems: Array<{
+      productId?: string;
+      descriptionSnapshot: string;
+      quantity: number;
+      unitPrice?: number;
+      taxRate: number;
+      discountPct?: number;
+    }>;
+  }) =>
+    apiRequest<{ proposal: Proposal; coverageBanner: string | null }>("interventions/proposals", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateProposalStatus: (id: string, status: string) =>
+    apiRequest<Proposal>(`interventions/proposals/${id}/status`, {
+      method: "POST",
+      body: JSON.stringify({ status }),
+    }),
+
+  // ─── Module E — Software Licensing ─────────────────────────────────────────
+  listLicenses: (customerId?: string) =>
+    apiRequest<AppLicense[]>("licensing", { query: { customerId } }),
+  getLicense: (id: string) => apiRequest<AppLicense>(`licensing/${id}`),
+  createLicense: (payload: { customerId: string; installedAssetId: string }) =>
+    apiRequest<AppLicense>("licensing", { method: "POST", body: JSON.stringify(payload) }),
+  revokeLicense: (id: string, reason: string) =>
+    apiRequest<AppLicense>(`licensing/${id}`, {
+      method: "DELETE",
+      body: JSON.stringify({ reason }),
+    }),
+  runLicenseSuspensionCheck: () =>
+    apiRequest<{ suspended: number; reactivated: number; skipped: number }>(
+      "licensing/run-suspension-check",
+      { method: "POST" },
+    ),
 };
